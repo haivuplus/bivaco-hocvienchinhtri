@@ -1,0 +1,38 @@
+<?php
+
+return [
+    'get_success_message'           => 'Lấy danh sách thành công',
+    'create_success_message'        => 'Tạo mới bản ghi thành công',
+    'update_success_message'        => 'Cập nhật bản ghi thành công',
+    'update_status_success_message' => 'Cập nhật trạng thái thành công',
+    'delete_success_message'        => 'Xóa bản ghi thành công',
+    'failed_message'                => 'Thao tác thất bại.',
+    'success_message'               => 'Thao tác thành công.',
+    'success_header'                => 'Thành công!',
+    'error_header'                  => 'Lỗi!',
+    'no_select'                     => 'Vui lòng chọn ít nhất một bản ghi để thực hiện hành động này!',
+    'processing_request'            => 'Chúng tôi đang xử lý yêu cầu của bạn.',
+    'error'                         => 'Lỗi!',
+    'success'                       => 'Thành công!',
+    'info'                          => 'Thông tin!',
+    'enum'                          => [
+        'validate_message' => 'Giá trị :attribute bạn đã nhập không hợp lệ.',
+    ],
+    'delete_failed_message'               => 'Xóa bản ghi thất bại, không tìm thấy mục.',
+    'login_success_message'               => 'Đăng nhập thành công',
+    'login_failed_message'                => 'Đăng nhập thất bại',
+    'login_invalid_message'               => 'Thông tin đăng nhập không hợp lệ',
+    'register_success_message'            => 'Đăng ký thành công',
+    'register_failed_message'             => 'Đăng ký thất bại',
+    'logout_success_message'              => 'Đăng xuất thành công',
+    'logout_failed_message'               => 'Đăng xuất thất bại',
+    'reset_password_success_message'      => 'Đặt lại mật khẩu thành công',
+    'reset_password_failed_message'       => 'Đặt lại mật khẩu thất bại',
+    'send_reset_password_success_message' => 'Gửi email đặt lại mật khẩu thành công',
+    'send_reset_password_failed_message'  => 'Gửi email đặt lại mật khẩu thất bại',
+    'confirm_password_success_message'    => 'Xác nhận mật khẩu thành công',
+    'confirm_password_failed_message'     => 'Xác nhận mật khẩu thất bại',
+    'forgot_password_success_message'     => 'Quên mật khẩu thành công',
+    'forgot_password_failed_message'      => 'Quên mật khẩu thất bại',
+
+];

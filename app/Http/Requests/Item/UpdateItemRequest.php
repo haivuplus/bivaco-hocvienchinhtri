@@ -12,6 +12,13 @@ class UpdateItemRequest extends FormRequest
         return has_permission('items.edit');
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('min_stock')) {
+            $this->merge(['min_stock' => normalize_numeric_input($this->input('min_stock'))]);
+        }
+    }
+
     public function rules(): array
     {
         $item = $this->route('item');

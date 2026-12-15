@@ -18,7 +18,7 @@
             <div><small class="wh-muted">{{ __('Original Receipt') }}</small><div><a href="{{ route('receipts.show', $discrepancy->original_receipt_id) }}" class="wh-tag wh-tag--blue">{{ $discrepancy->originalReceipt?->code }}</a></div></div>
             <div><small class="wh-muted">{{ __('Item') }}</small><div><strong>{{ $discrepancy->item?->code }}</strong> — {{ $discrepancy->item?->name }}</div></div>
             <div><small class="wh-muted">{{ __('Shortage Qty (Unadjustable)') }}</small><div><strong class="wh-tag wh-tag--bad">{{ format_qty($discrepancy->shortage_qty) }} {{ $discrepancy->item?->unit_of_measure }}</strong></div></div>
-            <div><small class="wh-muted">{{ __('Unit Cost') }}</small><div>{{ format_unit_price($discrepancy->unit_cost) }} ₫</div></div>
+            <div><small class="wh-muted">{{ __('Unit Cost') }}</small><div>{{ format_money($discrepancy->unit_cost) }}</div></div>
             <div><small class="wh-muted">{{ __('Shortage Value') }}</small><div><strong>{{ format_money($discrepancy->shortage_value) }}</strong></div></div>
             <div><small class="wh-muted">{{ __('Created At') }}</small><div>{{ $discrepancy->created_at?->format('d/m/Y H:i') }}</div></div>
         </div>

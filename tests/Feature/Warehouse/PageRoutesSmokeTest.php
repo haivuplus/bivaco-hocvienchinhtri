@@ -1,10 +1,14 @@
 <?php
 
+use App\Enums\IssueReason;
+use App\Enums\ReceiptReason;
+use App\Enums\ReceiptSourceType;
 use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\Role;
 use App\Models\StockIssue;
 use App\Models\StockReceipt;
+use App\Models\StockReceiptItem;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -108,4 +112,172 @@ test('all warehouse web and ajax routes render cleanly without lazy-loading or v
         'role_id' => $viewerRoleId,
         'is_active' => 1,
     ])->assertRedirect(route('users.index'));
+});
+
+test('comma-formatted money and numeric inputs render, normalize, and validate accurately', function () {
+    $this->seed([
+        PermissionSeeder::class,
+        RoleSeeder::class,
+        WarehouseDemoSeeder::class,
+    ]);
+
+    expect(format_numeric_input(60000, 2))->toBe('60,000')
+        ->and(format_numeric_input(1250000.5, 3))->toBe('1,250,000.5')
+        ->and(normalize_numeric_input('1,250,000.5'))->toBe('1250000.5')
+        ->and(normalize_numeric_input('12,34'))->toBe('12,34');
+
+    $admin = User::where('username', 'admin')->firstOrFail();
+    $central = Unit::where('code', 'DV05')->firstOrFail();
+    $paper = Item::where('code', 'HH001')->firstOrFail();
+    $catId = ItemCategory::value('id');
+
+    $this->actingAs($admin)->get(route('receipts.index'))
+        ->assertOk()
+        ->assertSee('value="60,000"', false)
+        ->assertDontSee('type="number"', false);
+
+    $this->actingAs($admin)->post(route('receipts.store'), [
+        'unit_id' => $central->id,
+        'receipt_date' => '2026-12-10',
+        'reason' => ReceiptReason::SelfPurchase->value,
+        'source_doc_type' => ReceiptSourceType::Invoice->value,
+        'items' => [[
+            'item_id' => $paper->id,
+            'qty' => '1,000.5',
+            'unit_price' => '1,250,000',
+            'vat_rate' => '8',
+        ]],
+    ])->assertRedirect();
+
+    $storedLine = StockReceiptItem::query()->orderByDesc('id')->firstOrFail();
+    expect((float) $storedLine->original_qty)->toBe(1000.5)
+        ->and((float) $storedLine->unit_price)->toBe(1250000.0);
+
+    $this->actingAs($admin)
+        ->postJson(route('issues.preview-allocation'), [
+            'unit_id' => $central->id,
+            'items' => [['item_id' => $paper->id, 'qty' => '1,000']],
+        ])
+        ->assertOk()
+        ->assertJsonPath('error', false)
+        ->assertJsonPath('data.has_shortage', false);
+
+    $this->actingAs($admin)->post(route('issues.store'), [
+        'unit_id' => $central->id,
+        'issue_date' => '2026-12-11',
+        'reason' => IssueReason::InternalUse->value,
+        'items' => [['item_id' => $paper->id, 'qty' => '1,000']],
+    ])->assertRedirect();
+
+    $this->actingAs($admin)->post(route('items.store'), [
+        'code' => 'HH888',
+        'name' => 'Comma Item',
+        'item_category_id' => $catId,
+        'unit_of_measure' => 'Box',
+        'min_stock' => '1,500',
+        'is_active' => 1,
+    ])->assertRedirect(route('items.index'));
+
+    $createdItem = Item::where('code', 'HH888')->firstOrFail();
+    expect((float) $createdItem->min_stock)->toBe(1500.0);
+
+    $this->actingAs($admin)->post(route('items.store'), [
+        'code' => 'HH889',
+        'name' => 'Bad Comma Item',
+        'item_category_id' => $catId,
+        'unit_of_measure' => 'Box',
+        'min_stock' => '12,34',
+        'is_active' => 1,
+    ])->assertSessionHasErrors('min_stock');
+
+    $this->actingAs($admin)->get(route('inventory.index', [
+        'min_qty' => '1,000',
+        'max_qty' => '2,000',
+    ]))->assertOk();
+});
+
+test('select2 ajax lookups paginate search results and enforce permissions and unit scope', function () {
+    $this->seed([
+        PermissionSeeder::class,
+        RoleSeeder::class,
+        WarehouseDemoSeeder::class,
+    ]);
+
+    $admin = User::where('username', 'admin')->firstOrFail();
+    $central = Unit::where('code', 'DV05')->firstOrFail();
+    $paper = Item::where('code', 'HH001')->firstOrFail();
+
+    // Seed enough extra items to verify pagination (> 20)
+    $catId = ItemCategory::value('id');
+    for ($i = 100; $i < 125; $i++) {
+        Item::create([
+            'code' => "HH{$i}",
+            'name' => "Pagination Item {$i}",
+            'item_category_id' => $catId,
+            'unit_of_measure' => 'Piece',
+            'min_stock' => 1,
+            'is_active' => true,
+        ]);
+    }
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.items', ['page' => 1, 'active_only' => 1, 'with_uom' => 1]))
+        ->assertOk()
+        ->assertJsonPath('error', false)
+        ->assertJsonPath('pagination.more', true)
+        ->assertJsonCount(20, 'results');
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.items', ['q' => 'HH120']))
+        ->assertOk()
+        ->assertJsonPath('pagination.more', false)
+        ->assertJsonPath('results.0.code', 'HH120');
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.units', ['scope' => 'manage', 'include_all_units' => 1]))
+        ->assertOk()
+        ->assertJsonPath('error', false)
+        ->assertJsonPath('results.0.id', 'all_units');
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.item-categories'))
+        ->assertOk()
+        ->assertJsonPath('error', false);
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.transfer-issues'))
+        ->assertOk()
+        ->assertJsonPath('error', false);
+
+    $this->actingAs($admin)
+        ->getJson(route('issues.available-lots', ['unit_id' => $central->id, 'item_id' => $paper->id]))
+        ->assertOk()
+        ->assertJsonPath('error', false)
+        ->assertJsonStructure(['data' => ['on_hand_qty', 'lots', 'pagination' => ['more']]]);
+
+    // Unit-scoped keeper only sees their assigned unit on accessible scope and is blocked from manage scope
+    $keeperRole = Role::where('name', 'warehouse_keeper')->firstOrFail();
+    $scopedKeeper = User::factory()->create([
+        'role_id' => $keeperRole->id,
+        'unit_id' => $central->id,
+        'is_active' => true,
+    ]);
+
+    $unitRes = $this->actingAs($scopedKeeper)
+        ->getJson(route('lookups.units', ['scope' => 'accessible']))
+        ->assertOk()
+        ->json('results');
+
+    expect($unitRes)->toHaveCount(1)
+        ->and((int) $unitRes[0]['id'])->toBe($central->id);
+
+    $this->actingAs($scopedKeeper)
+        ->getJson(route('lookups.units', ['scope' => 'manage']))
+        ->assertForbidden();
+
+    // Receipt page pre-renders Select2 hook without embedding unbounded catalog lists
+    $this->actingAs($admin)->get(route('receipts.index'))
+        ->assertOk()
+        ->assertSee('js-select2-ajax')
+        ->assertDontSee('HH120');
 });

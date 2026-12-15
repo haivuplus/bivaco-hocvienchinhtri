@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\Role;
-use App\Models\Unit;
 use App\Models\User;
+use App\Services\LookupService;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +16,7 @@ class UserController extends Controller
 {
     public function __construct(
         private UserService $userService,
+        private LookupService $lookupService,
     ) {}
 
     public function index(Request $request): View
@@ -23,9 +24,11 @@ class UserController extends Controller
         $filters = $request->only(['search', 'unit_id', 'role_id', 'is_active']);
         $users = $this->userService->paginate($filters);
         $roles = Role::query()->orderBy('id')->get(['id', 'name', 'label']);
-        $units = Unit::query()->orderBy('code')->get(['id', 'code', 'name']);
+        $units = $this->lookupService->selectedUnits($request->user(), old('unit_id'), 'manage');
+        $filterUnitId = ($filters['unit_id'] ?? '') === 'all_units' ? null : ($filters['unit_id'] ?? null);
+        $filterUnits = $this->lookupService->selectedUnits($request->user(), $filterUnitId, 'manage');
 
-        return view('warehouse.users.index', compact('users', 'filters', 'roles', 'units'));
+        return view('warehouse.users.index', compact('users', 'filters', 'roles', 'units', 'filterUnits'));
     }
 
     public function store(StoreUserRequest $request): RedirectResponse

@@ -1,5 +1,6 @@
 @php
     $isEdit = isset($receipt) && $receipt->exists;
+    $itemsById = $items->keyBy('id');
     $existingLines = old('items');
     if (! is_array($existingLines)) {
         $existingLines = $isEdit
@@ -25,7 +26,15 @@
     <div class="wh-form-grid">
         <div class="wh-field">
             <label for="receipt_unit_id" class="wh-required">{{ __('Unit / Receiving Warehouse') }}</label>
-            <select id="receipt_unit_id" name="unit_id" required>
+            <select id="receipt_unit_id"
+                    name="unit_id"
+                    class="js-select2-ajax"
+                    data-ajax-url="{{ route('lookups.units') }}"
+                    data-scope="accessible"
+                    data-active-only="1"
+                    data-with-costing="1"
+                    data-placeholder="{{ __('Select unit / warehouse') }}"
+                    required>
                 @foreach ($units as $unit)
                     <option value="{{ $unit->id }}" @selected((int) old('unit_id', $isEdit ? $receipt->unit_id : $units->first()?->id) === $unit->id)>
                         {{ $unit->name }} ({{ $unit->costing_method->label() }})
@@ -66,7 +75,10 @@
                 <label for="receipt_source_issue_id">{{ __('Issuing Unit Transfer Voucher') }}</label>
                 <select id="receipt_source_issue_id"
                         name="source_issue_id"
-                        class="js-source-issue-select"
+                        class="js-source-issue-select js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.transfer-issues') }}"
+                        data-placeholder="{{ __('Select transfer issue (optional)') }}"
+                        data-allow-clear="true"
                         data-lookup-url="{{ route('receipts.lookup-issue', ['issue' => '__ID__']) }}">
                     <option value="">{{ __('Select transfer issue (optional)') }}</option>
                     @foreach ($transferIssues as $trIssue)
@@ -101,27 +113,37 @@
                 </thead>
                 <tbody class="js-receipt-lines-body">
                     @foreach ($existingLines as $idx => $line)
+                        @php
+                            $selectedItem = $itemsById->get((int) ($line['item_id'] ?? 0));
+                        @endphp
                         <tr class="js-receipt-line">
                             <td>
-                                <select name="items[{{ $idx }}][item_id]" data-field="item_id" class="js-receipt-item-select" aria-label="{{ __('Item') }}" required>
-                                    @foreach ($items as $item)
-                                        <option value="{{ $item->id }}" data-uom="{{ $item->unit_of_measure }}" @selected((int) ($line['item_id'] ?? 0) === $item->id)>
-                                            {{ $item->code }} — {{ $item->name }}
+                                <select name="items[{{ $idx }}][item_id]"
+                                        data-field="item_id"
+                                        class="js-receipt-item-select js-select2-ajax"
+                                        data-ajax-url="{{ route('lookups.items') }}"
+                                        data-active-only="{{ $isEdit ? 0 : 1 }}"
+                                        data-placeholder="{{ __('Select item') }}"
+                                        aria-label="{{ __('Item') }}"
+                                        required>
+                                    @if ($selectedItem)
+                                        <option value="{{ $selectedItem->id }}" data-uom="{{ $selectedItem->unit_of_measure }}" selected>
+                                            {{ $selectedItem->code }} — {{ $selectedItem->name }}
                                         </option>
-                                    @endforeach
+                                    @endif
                                 </select>
                             </td>
                             <td>
                                 <input type="text" name="uom_preview[]" class="js-line-uom" aria-label="{{ __('UOM') }}" readonly value="">
                             </td>
                             <td>
-                                <input type="number" step="0.001" min="0.001" name="items[{{ $idx }}][qty]" data-field="qty" class="js-line-qty" aria-label="{{ __('Quantity') }}" value="{{ $line['qty'] ?? 1 }}" required>
+                                <input type="text" inputmode="decimal" name="items[{{ $idx }}][qty]" data-field="qty" data-decimals="3" data-min="0.001" class="js-line-qty js-numeric-input wh-input-num" aria-label="{{ __('Quantity') }}" value="{{ format_numeric_input($line['qty'] ?? 1, 3) }}" required>
                             </td>
                             <td>
-                                <input type="number" step="0.01" min="0" name="items[{{ $idx }}][unit_price]" data-field="unit_price" class="js-line-price" aria-label="{{ __('Unit Price (excl. VAT)') }}" value="{{ $line['unit_price'] ?? 0 }}" required>
+                                <input type="text" inputmode="decimal" name="items[{{ $idx }}][unit_price]" data-field="unit_price" data-decimals="2" data-min="0" class="js-line-price js-numeric-input wh-input-num" aria-label="{{ __('Unit Price (excl. VAT)') }}" value="{{ format_numeric_input($line['unit_price'] ?? 0, 2) }}" required>
                             </td>
                             <td>
-                                <input type="number" step="0.01" min="0" max="100" name="items[{{ $idx }}][vat_rate]" data-field="vat_rate" class="js-line-vat" aria-label="{{ __('VAT (%)') }}" value="{{ $line['vat_rate'] ?? 0 }}">
+                                <input type="text" inputmode="decimal" name="items[{{ $idx }}][vat_rate]" data-field="vat_rate" data-decimals="2" data-min="0" data-max="100" class="js-line-vat js-numeric-input wh-input-num" aria-label="{{ __('VAT (%)') }}" value="{{ format_numeric_input($line['vat_rate'] ?? 0, 2) }}">
                             </td>
                             <td class="wh-table__num"><span class="js-line-subtotal">0</span></td>
                             <td class="wh-table__num"><strong class="js-line-total">0</strong></td>
@@ -140,9 +162,9 @@
                 <span>{{ __('Add Item Line') }}</span>
             </button>
             <div class="wh-totals-box">
-                <span>{{ __('Subtotal (excl. VAT)') }}: <strong class="js-receipt-grand-subtotal">0</strong> ₫</span>
-                <span>{{ __('VAT Amount') }}: <strong class="js-receipt-grand-vat">0</strong> ₫</span>
-                <span>{{ __('Grand Total') }}: <strong class="js-receipt-grand-total">0</strong> ₫</span>
+                <span>{{ __('Subtotal (excl. VAT)') }}: <strong class="js-receipt-grand-subtotal">{{ format_money(0) }}</strong></span>
+                <span>{{ __('VAT Amount') }}: <strong class="js-receipt-grand-vat">{{ format_money(0) }}</strong></span>
+                <span>{{ __('Grand Total') }}: <strong class="js-receipt-grand-total">{{ format_money(0) }}</strong></span>
             </div>
         </div>
     </div>

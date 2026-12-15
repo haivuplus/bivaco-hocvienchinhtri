@@ -40,11 +40,11 @@
                                 <td class="wh-table__num">{{ format_qty($lot->issued_qty) }}</td>
                                 <td class="wh-table__num"><span class="wh-tag wh-tag--blue">{{ format_qty($lot->remaining_qty) }}</span></td>
                                 <td>
-                                    <input type="number" step="0.001" min="0" name="items[{{ $idx }}][new_qty]" value="{{ old("items.{$idx}.new_qty", (float) $lot->effective_qty) }}" class="js-adj-new-qty" aria-label="{{ __('Corrected Total Qty') }} — {{ $lot->item?->name }}" required>
+                                    <input type="text" inputmode="decimal" name="items[{{ $idx }}][new_qty]" data-decimals="3" data-min="0" value="{{ format_numeric_input(old("items.{$idx}.new_qty", (float) $lot->effective_qty), 3) }}" class="js-adj-new-qty js-numeric-input wh-input-num" aria-label="{{ __('Corrected Total Qty') }} — {{ $lot->item?->name }}" required>
                                 </td>
-                                <td class="wh-table__num">{{ format_unit_price($lot->effective_unit_price) }}</td>
+                                <td class="wh-table__num">{{ format_money($lot->effective_unit_price) }}</td>
                                 <td>
-                                    <input type="number" step="0.01" min="0" name="items[{{ $idx }}][new_unit_price]" value="{{ old("items.{$idx}.new_unit_price", (float) $lot->effective_unit_price) }}" class="js-adj-new-price" aria-label="{{ __('Corrected Unit Price (excl. VAT)') }} — {{ $lot->item?->name }}" required>
+                                    <input type="text" inputmode="decimal" name="items[{{ $idx }}][new_unit_price]" data-decimals="2" data-min="0" value="{{ format_numeric_input(old("items.{$idx}.new_unit_price", (float) $lot->effective_unit_price), 2) }}" class="js-adj-new-price js-numeric-input wh-input-num" aria-label="{{ __('Corrected Unit Price (excl. VAT)') }} — {{ $lot->item?->name }}" required>
                                 </td>
                             </tr>
                         @endforeach

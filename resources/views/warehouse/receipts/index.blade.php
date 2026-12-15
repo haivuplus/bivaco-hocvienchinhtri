@@ -23,19 +23,30 @@
             </div>
             <div class="wh-field">
                 <label for="receipt_filter_unit_id">{{ __('Unit / Warehouse') }}</label>
-                <select id="receipt_filter_unit_id" name="unit_id">
+                <select id="receipt_filter_unit_id"
+                        name="unit_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.units') }}"
+                        data-scope="accessible"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
-                    @foreach ($units as $unit)
+                    @foreach ($filterUnits as $unit)
                         <option value="{{ $unit->id }}" @selected((int) ($filters['unit_id'] ?? 0) === $unit->id)>{{ $unit->name }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="wh-field">
                 <label for="receipt_filter_item_id">{{ __('Item') }}</label>
-                <select id="receipt_filter_item_id" name="item_id">
+                <select id="receipt_filter_item_id"
+                        name="item_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.items') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
-                    @foreach ($items as $item)
-                        <option value="{{ $item->id }}" @selected((int) ($filters['item_id'] ?? 0) === $item->id)>{{ $item->name }}</option>
+                    @foreach ($filterItems as $item)
+                        <option value="{{ $item->id }}" @selected((int) ($filters['item_id'] ?? 0) === $item->id)>{{ $item->code }} — {{ $item->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -95,7 +106,7 @@
                                 @foreach ($receipt->items as $line)
                                     <div>
                                         <strong>{{ $line->item?->name }}</strong>
-                                        <small class="wh-muted">({{ format_qty($line->effective_qty) }} {{ $line->item?->unit_of_measure }} &times; {{ format_unit_price($line->effective_unit_price) }})</small>
+                                        <small class="wh-muted">({{ format_qty($line->effective_qty) }} {{ $line->item?->unit_of_measure }} &times; {{ format_money($line->effective_unit_price) }})</small>
                                     </div>
                                 @endforeach
                             </td>

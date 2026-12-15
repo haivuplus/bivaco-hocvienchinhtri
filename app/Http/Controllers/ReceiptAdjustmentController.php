@@ -9,8 +9,8 @@ use App\Http\Requests\Adjustment\ReviewAdjustmentRequest;
 use App\Http\Requests\Adjustment\StoreAdjustmentRequest;
 use App\Models\ReceiptAdjustment;
 use App\Models\StockReceipt;
-use App\Models\Unit;
 use App\Services\DiscrepancyService;
+use App\Services\LookupService;
 use App\Services\ReceiptAdjustmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +22,7 @@ class ReceiptAdjustmentController extends Controller
     public function __construct(
         private ReceiptAdjustmentService $adjustmentService,
         private DiscrepancyService $discrepancyService,
+        private LookupService $lookupService,
     ) {}
 
     public function index(Request $request): View
@@ -31,7 +32,7 @@ class ReceiptAdjustmentController extends Controller
 
         $adjustments = $this->adjustmentService->paginateAdjustments($filters, $user);
         $discrepancies = $this->discrepancyService->paginate($filters, $user);
-        $units = Unit::query()->accessibleBy($user)->orderBy('code')->get(['id', 'code', 'name']);
+        $units = $this->lookupService->selectedUnits($user, $filters['unit_id'] ?? null);
         $adjustmentStatuses = AdjustmentStatus::cases();
         $discrepancyStatuses = DiscrepancyStatus::cases();
 

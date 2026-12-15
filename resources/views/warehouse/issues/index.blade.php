@@ -23,7 +23,15 @@
                 <div class="wh-form-grid">
                     <div class="wh-field">
                         <label for="issue_unit_id" class="wh-required">{{ __('Issuing Unit / Warehouse') }}</label>
-                        <select id="issue_unit_id" name="unit_id" class="js-issue-unit" required>
+                        <select id="issue_unit_id"
+                                name="unit_id"
+                                class="js-issue-unit js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.units') }}"
+                                data-scope="accessible"
+                                data-active-only="1"
+                                data-with-costing="1"
+                                data-placeholder="{{ __('Select unit / warehouse') }}"
+                                required>
                             @foreach ($units as $unit)
                                 <option value="{{ $unit->id }}" data-costing="{{ $unit->costing_method->value }}" @selected((int) old('unit_id', $units->first()?->id) === $unit->id)>
                                     {{ $unit->name }} ({{ $unit->costing_method->label() }})
@@ -48,7 +56,14 @@
 
                     <div class="wh-field js-destination-unit-wrap wh-field--hidden">
                         <label for="issue_destination_unit_id">{{ __('Receiving Unit (if transfer)') }}</label>
-                        <select id="issue_destination_unit_id" name="destination_unit_id">
+                        <select id="issue_destination_unit_id"
+                                name="destination_unit_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.units') }}"
+                                data-scope="destination"
+                                data-active-only="1"
+                                data-placeholder="{{ __('Select receiving unit') }}"
+                                data-allow-clear="true">
                             <option value="">{{ __('Select receiving unit') }}</option>
                             @foreach ($allUnits as $destUnit)
                                 <option value="{{ $destUnit->id }}" @selected((int) old('destination_unit_id') === $destUnit->id)>{{ $destUnit->name }}</option>
@@ -87,20 +102,35 @@
                             <tbody class="js-issue-lines-body">
                                 <tr class="js-issue-line">
                                     <td>
-                                        <select name="items[0][item_id]" data-field="item_id" class="js-issue-item-select" aria-label="{{ __('Item') }}" required>
+                                        <select name="items[0][item_id]"
+                                                data-field="item_id"
+                                                class="js-issue-item-select js-select2-ajax"
+                                                data-ajax-url="{{ route('lookups.items') }}"
+                                                data-active-only="1"
+                                                data-with-uom="1"
+                                                data-placeholder="{{ __('Select item') }}"
+                                                aria-label="{{ __('Item') }}"
+                                                required>
                                             @foreach ($items as $item)
-                                                <option value="{{ $item->id }}">{{ $item->code }} — {{ $item->name }} ({{ $item->unit_of_measure }})</option>
+                                                <option value="{{ $item->id }}" selected>{{ $item->code }} — {{ $item->name }} ({{ $item->unit_of_measure }})</option>
                                             @endforeach
                                         </select>
                                     </td>
                                     <td>
-                                        <input type="text" name="stock_preview[]" class="js-issue-on-hand" aria-label="{{ __('Current Stock') }}" value="0" readonly>
+                                        <input type="text" name="stock_preview[]" class="js-issue-on-hand wh-input-num" aria-label="{{ __('Current Stock') }}" value="0" readonly>
                                     </td>
                                     <td>
-                                        <input type="number" step="0.001" min="0.001" name="items[0][qty]" data-field="qty" class="js-issue-qty" aria-label="{{ __('Issue Qty') }}" value="1" required>
+                                        <input type="text" inputmode="decimal" name="items[0][qty]" data-field="qty" data-decimals="3" data-min="0.001" class="js-issue-qty js-numeric-input wh-input-num" aria-label="{{ __('Issue Qty') }}" value="{{ format_numeric_input(1, 3) }}" required>
                                     </td>
                                     <td class="js-specific-lot-col">
-                                        <select name="items[0][requested_receipt_item_id]" data-field="requested_receipt_item_id" class="js-issue-lot-select" aria-label="{{ __('Specific Receipt Lot') }}">
+                                        <select name="items[0][requested_receipt_item_id]"
+                                                data-field="requested_receipt_item_id"
+                                                class="js-issue-lot-select js-select2-ajax"
+                                                data-ajax-url="{{ route('issues.available-lots') }}"
+                                                data-lot-select="1"
+                                                data-placeholder="{{ __('Select lot') }}"
+                                                data-allow-clear="true"
+                                                aria-label="{{ __('Specific Receipt Lot') }}">
                                             <option value="">{{ __('Select lot') }}</option>
                                         </select>
                                     </td>
@@ -124,7 +154,7 @@
                 <div class="wh-upload-box js-issue-preview-box wh-field--hidden">
                     <div class="wh-card__head">
                         <h3 class="wh-card__subtitle">{{ __('Live Lot Allocation & Cost Preview (FIFO Multi-Line Split)') }}</h3>
-                        <strong>{{ __('Estimated Total COGS') }}: <span class="js-issue-preview-total">0</span> ₫</strong>
+                        <strong>{{ __('Estimated Total COGS') }}: <span class="js-issue-preview-total">{{ format_money(0) }}</span></strong>
                     </div>
                     <div class="wh-notice wh-notice--danger js-issue-preview-shortage wh-field--hidden">
                         {{ __('Warning: Requested quantity exceeds available stock. Adjust quantity before saving.') }}
@@ -170,19 +200,30 @@
             </div>
             <div class="wh-field">
                 <label for="issue_filter_unit_id">{{ __('Unit / Warehouse') }}</label>
-                <select id="issue_filter_unit_id" name="unit_id">
+                <select id="issue_filter_unit_id"
+                        name="unit_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.units') }}"
+                        data-scope="accessible"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
-                    @foreach ($units as $unit)
+                    @foreach ($filterUnits as $unit)
                         <option value="{{ $unit->id }}" @selected((int) ($filters['unit_id'] ?? 0) === $unit->id)>{{ $unit->name }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="wh-field">
                 <label for="issue_filter_item_id">{{ __('Item') }}</label>
-                <select id="issue_filter_item_id" name="item_id">
+                <select id="issue_filter_item_id"
+                        name="item_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.items') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
-                    @foreach ($items as $item)
-                        <option value="{{ $item->id }}" @selected((int) ($filters['item_id'] ?? 0) === $item->id)>{{ $item->name }}</option>
+                    @foreach ($filterItems as $item)
+                        <option value="{{ $item->id }}" @selected((int) ($filters['item_id'] ?? 0) === $item->id)>{{ $item->code }} — {{ $item->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -259,7 +300,7 @@
                                     @endif
                                 </td>
                                 <td class="wh-table__num"><strong>{{ format_qty($alloc->qty) }}</strong> {{ $alloc->item?->unit_of_measure }}</td>
-                                <td class="wh-table__num">{{ format_unit_price($alloc->unit_price) }}</td>
+                                <td class="wh-table__num">{{ format_money($alloc->unit_price) }}</td>
                                 <td class="wh-table__num">
                                     {{ format_money($alloc->amount) }}
                                     @if (abs((float) $alloc->cogs_adjustment_amount) >= 0.01)

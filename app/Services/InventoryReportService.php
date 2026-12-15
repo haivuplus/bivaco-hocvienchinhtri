@@ -18,6 +18,9 @@ class InventoryReportService
 {
     public function paginateInventory(array $filters, ?User $user): LengthAwarePaginator
     {
+        $minQty = normalize_numeric_input($filters['min_qty'] ?? null);
+        $maxQty = normalize_numeric_input($filters['max_qty'] ?? null);
+
         return UnitItemStock::query()
             ->forUserUnit($user)
             ->join('units', 'units.id', '=', 'unit_item_stocks.unit_id')
@@ -40,8 +43,8 @@ class InventoryReportService
                     $query->whereColumn('unit_item_stocks.on_hand_qty', '>=', 'items.min_stock');
                 }
             })
-            ->when(isset($filters['min_qty']) && $filters['min_qty'] !== '' && $filters['min_qty'] !== null, fn ($query) => $query->where('unit_item_stocks.on_hand_qty', '>=', (float) $filters['min_qty']))
-            ->when(isset($filters['max_qty']) && $filters['max_qty'] !== '' && $filters['max_qty'] !== null, fn ($query) => $query->where('unit_item_stocks.on_hand_qty', '<=', (float) $filters['max_qty']))
+            ->when(is_numeric($minQty), fn ($query) => $query->where('unit_item_stocks.on_hand_qty', '>=', (float) $minQty))
+            ->when(is_numeric($maxQty), fn ($query) => $query->where('unit_item_stocks.on_hand_qty', '<=', (float) $maxQty))
             ->orderBy('units.code')
             ->orderBy('items.code')
             ->paginate(20)

@@ -16,10 +16,19 @@
             </div>
             <div class="wh-field">
                 <label for="user_filter_unit_id">{{ __('Unit') }}</label>
-                <select id="user_filter_unit_id" name="unit_id">
+                <select id="user_filter_unit_id"
+                        name="unit_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.units') }}"
+                        data-scope="manage"
+                        data-include-all-units="1"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
-                    <option value="all_units" @selected(($filters['unit_id'] ?? '') === 'all_units')>{{ __('All units') }}</option>
-                    @foreach ($units as $unit)
+                    @if (($filters['unit_id'] ?? '') === 'all_units')
+                        <option value="all_units" selected>{{ __('All units') }}</option>
+                    @endif
+                    @foreach ($filterUnits as $unit)
                         <option value="{{ $unit->id }}" @selected((string) ($filters['unit_id'] ?? '') === (string) $unit->id)>{{ $unit->name }}</option>
                     @endforeach
                 </select>
@@ -84,6 +93,7 @@
                                                 data-email="{{ $u->email }}"
                                                 data-role="{{ $u->role_id }}"
                                                 data-unit="{{ $u->unit_id }}"
+                                                data-unit-name="{{ $u->unit?->name }}"
                                                 data-expires="{{ $u->expires_at?->format('Y-m-d') }}"
                                                 data-active="{{ $u->is_active ? 1 : 0 }}">
                                             {{ __('Edit') }}
@@ -142,7 +152,13 @@
                     </div>
                     <div class="wh-field">
                         <label for="create_user_unit">{{ __('Assigned Unit') }}</label>
-                        <select id="create_user_unit" name="unit_id">
+                        <select id="create_user_unit"
+                                name="unit_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.units') }}"
+                                data-scope="manage"
+                                data-placeholder="{{ __('All units') }}"
+                                data-allow-clear="true">
                             <option value="">{{ __('All units') }}</option>
                             @foreach ($units as $unit)
                                 <option value="{{ $unit->id }}" @selected((int) old('unit_id') === $unit->id)>{{ $unit->name }}</option>
@@ -186,11 +202,14 @@
                     </div>
                     <div class="wh-field">
                         <label for="edit_user_unit">{{ __('Assigned Unit') }}</label>
-                        <select id="edit_user_unit" name="unit_id">
+                        <select id="edit_user_unit"
+                                name="unit_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.units') }}"
+                                data-scope="manage"
+                                data-placeholder="{{ __('All units') }}"
+                                data-allow-clear="true">
                             <option value="">{{ __('All units') }}</option>
-                            @foreach ($units as $unit)
-                                <option value="{{ $unit->id }}">{{ $unit->name }}</option>
-                            @endforeach
                         </select>
                     </div>
                     <div class="wh-field"><label for="edit_user_expires">{{ __('Expiry Date') }}</label><input id="edit_user_expires" type="date" name="expires_at"></div>

@@ -15,7 +15,13 @@
             </div>
             <div class="wh-field">
                 <label for="adj_filter_unit_id">{{ __('Unit / Warehouse') }}</label>
-                <select id="adj_filter_unit_id" name="unit_id">
+                <select id="adj_filter_unit_id"
+                        name="unit_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.units') }}"
+                        data-scope="accessible"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
                     @foreach ($units as $unit)
                         <option value="{{ $unit->id }}" @selected((int) ($filters['unit_id'] ?? 0) === $unit->id)>{{ $unit->name }}</option>

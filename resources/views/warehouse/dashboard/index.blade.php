@@ -51,7 +51,7 @@
                 <div class="wh-barline">
                     <span class="wh-barline__name" title="{{ $bar['name'] }}">{{ $bar['name'] }}</span>
                     <progress class="wh-barline__progress" value="{{ $bar['percent'] }}" max="100"></progress>
-                    <span class="wh-barline__num">{{ number_format($bar['total_value'] / 1000000, 1, '.', ',') }} {{ __('M') }}</span>
+                    <span class="wh-barline__num">{{ format_money($bar['total_value']) }}</span>
                 </div>
             @empty
                 <p class="wh-muted">{{ __('No inventory value recorded yet.') }}</p>
@@ -110,7 +110,7 @@
                             <td>{{ $tx['unit_name'] }}</td>
                             <td>{{ $tx['item_name'] }}</td>
                             <td class="wh-table__num">{{ format_qty($tx['qty']) }}</td>
-                            <td class="wh-table__num">{{ format_unit_price($tx['unit_price']) }}</td>
+                            <td class="wh-table__num">{{ format_money($tx['unit_price']) }}</td>
                         </tr>
                     @empty
                         <tr>

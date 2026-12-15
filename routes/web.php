@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InventoryDiscrepancyController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\LookupController;
 use App\Http\Controllers\ReceiptAdjustmentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
@@ -43,6 +44,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])
         ->middleware('permission:dashboard.view')
         ->name('dashboard.index');
+
+    Route::prefix('lookups')->name('lookups.')->group(function () {
+        Route::get('/units', [LookupController::class, 'units'])
+            ->middleware('permission:receipts.view,receipts.create,receipts.edit,issues.view,issues.create,adjustments.view,discrepancies.view,inventory.view,reports.view_unit,reports.view_all,users.view,users.create,users.edit')
+            ->name('units');
+        Route::get('/items', [LookupController::class, 'items'])
+            ->middleware('permission:receipts.view,receipts.create,receipts.edit,issues.view,issues.create,inventory.view,reports.view_unit,reports.view_all,items.view')
+            ->name('items');
+        Route::get('/item-categories', [LookupController::class, 'itemCategories'])
+            ->middleware('permission:items.view,items.create,items.edit')
+            ->name('item-categories');
+        Route::get('/transfer-issues', [LookupController::class, 'transferIssues'])
+            ->middleware('permission:receipts.create,receipts.edit')
+            ->name('transfer-issues');
+    });
 
     Route::prefix('receipts')->name('receipts.')->group(function () {
         Route::get('/', [StockReceiptController::class, 'index'])->middleware('permission:receipts.view')->name('index');

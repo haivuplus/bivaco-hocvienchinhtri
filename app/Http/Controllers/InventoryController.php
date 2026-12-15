@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Item;
 use App\Models\Unit;
 use App\Services\InventoryReportService;
+use App\Services\LookupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,6 +14,7 @@ class InventoryController extends Controller
 {
     public function __construct(
         private InventoryReportService $reportService,
+        private LookupService $lookupService,
     ) {}
 
     public function index(Request $request): View
@@ -21,8 +23,8 @@ class InventoryController extends Controller
         $filters = $request->only(['search', 'unit_id', 'item_id', 'stock_status', 'min_qty', 'max_qty']);
         $stocks = $this->reportService->paginateInventory($filters, $user);
 
-        $units = Unit::query()->accessibleBy($user)->orderBy('code')->get(['id', 'code', 'name']);
-        $items = Item::query()->orderBy('code')->get(['id', 'code', 'name', 'unit_of_measure']);
+        $units = $this->lookupService->selectedUnits($user, $filters['unit_id'] ?? null);
+        $items = $this->lookupService->selectedItems(! empty($filters['item_id']) ? [$filters['item_id']] : []);
 
         return view('warehouse.inventory.index', compact('stocks', 'filters', 'units', 'items'));
     }
@@ -50,7 +52,7 @@ class InventoryController extends Controller
                     'effective_qty' => format_qty($lot->effective_qty),
                     'issued_qty' => format_qty($lot->issued_qty),
                     'remaining_qty' => format_qty($lot->remaining_qty),
-                    'effective_unit_price' => format_unit_price($lot->effective_unit_price),
+                    'effective_unit_price' => format_money($lot->effective_unit_price),
                     'remaining_value' => format_money((float) $lot->remaining_qty * (float) $lot->effective_unit_price),
                 ])->values(),
                 'movements' => $movements->map(fn ($m) => [
@@ -58,7 +60,7 @@ class InventoryController extends Controller
                     'type' => $m->movement_type->label(),
                     'reference_code' => $m->reference_code,
                     'qty_change' => format_qty($m->qty_change),
-                    'unit_cost' => format_unit_price($m->unit_cost),
+                    'unit_cost' => format_money($m->unit_cost),
                     'balance_qty_after' => format_qty($m->balance_qty_after),
                     'actor_name' => $m->actor?->name,
                 ])->values(),

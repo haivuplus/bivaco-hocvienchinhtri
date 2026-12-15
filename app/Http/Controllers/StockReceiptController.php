@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\IssueReason;
-use App\Enums\IssueStatus;
 use App\Enums\ReceiptReason;
 use App\Enums\ReceiptSourceType;
 use App\Enums\ReceiptStatus;
@@ -11,11 +9,10 @@ use App\Http\Requests\Receipt\CancelStockReceiptRequest;
 use App\Http\Requests\Receipt\StoreStockReceiptRequest;
 use App\Http\Requests\Receipt\UpdateStockReceiptRequest;
 use App\Http\Requests\Receipt\UploadReceiptAttachmentRequest;
-use App\Models\Item;
 use App\Models\ReceiptAttachment;
 use App\Models\StockIssue;
 use App\Models\StockReceipt;
-use App\Models\Unit;
+use App\Services\LookupService;
 use App\Services\StockReceiptService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +25,7 @@ class StockReceiptController extends Controller
 {
     public function __construct(
         private StockReceiptService $receiptService,
+        private LookupService $lookupService,
     ) {}
 
     public function index(Request $request): View
@@ -37,20 +35,17 @@ class StockReceiptController extends Controller
         $receipts = $this->receiptService->paginate($filters, $user);
         $lockedReceiptIds = $this->receiptService->getLockedReceiptIds($receipts->getCollection());
 
-        $units = Unit::query()->accessibleBy($user)->active()->orderBy('code')->get(['id', 'code', 'name', 'costing_method']);
-        $items = Item::query()->active()->orderBy('code')->get(['id', 'code', 'name', 'unit_of_measure']);
+        $units = $this->lookupService->selectedUnits($user, old('unit_id'), 'accessible', true, true);
+        $oldItemIds = is_array(old('items')) ? array_column(old('items'), 'item_id') : [];
+        $items = $this->lookupService->selectedItems($oldItemIds, true, true);
+        $transferIssues = $this->lookupService->selectedTransferIssues(old('source_issue_id'), $user);
+
+        $filterUnits = $this->lookupService->selectedUnits($user, $filters['unit_id'] ?? null);
+        $filterItems = $this->lookupService->selectedItems(! empty($filters['item_id']) ? [$filters['item_id']] : []);
+
         $reasons = ReceiptReason::cases();
         $sourceTypes = ReceiptSourceType::cases();
         $statuses = ReceiptStatus::cases();
-
-        $transferIssues = StockIssue::query()
-            ->where('status', IssueStatus::Active->value)
-            ->where('reason', IssueReason::TransferToUnit->value)
-            ->when($user->unit_id !== null, fn ($q) => $q->where('destination_unit_id', $user->unit_id))
-            ->with(['unit:id,name', 'destinationUnit:id,name'])
-            ->orderByDesc('issue_date')
-            ->limit(50)
-            ->get(['id', 'code', 'issue_date', 'unit_id', 'destination_unit_id']);
 
         return view('warehouse.receipts.index', compact(
             'receipts',
@@ -58,6 +53,8 @@ class StockReceiptController extends Controller
             'filters',
             'units',
             'items',
+            'filterUnits',
+            'filterItems',
             'reasons',
             'sourceTypes',
             'statuses',
@@ -116,8 +113,11 @@ class StockReceiptController extends Controller
         }
 
         $receipt->load(['items.item:id,code,name,unit_of_measure', 'attachments']);
-        $units = Unit::query()->accessibleBy($request->user())->active()->orderBy('code')->get(['id', 'code', 'name', 'costing_method']);
-        $items = Item::query()->active()->orderBy('code')->get(['id', 'code', 'name', 'unit_of_measure']);
+        $units = $this->lookupService->selectedUnits($request->user(), old('unit_id', $receipt->unit_id), 'accessible', false, true);
+        $itemIds = is_array(old('items'))
+            ? array_column(old('items'), 'item_id')
+            : $receipt->items->pluck('item_id')->all();
+        $items = $this->lookupService->selectedItems($itemIds);
         $reasons = ReceiptReason::cases();
         $sourceTypes = ReceiptSourceType::cases();
 
@@ -209,6 +209,8 @@ class StockReceiptController extends Controller
                 'destination_unit_id' => $issue->destination_unit_id,
                 'items' => $issue->items->map(fn ($line) => [
                     'item_id' => $line->item_id,
+                    'item_text' => $line->item ? "{$line->item->code} — {$line->item->name}" : "#{$line->item_id}",
+                    'unit_of_measure' => $line->item?->unit_of_measure ?? '',
                     'qty' => (float) $line->requested_qty,
                     'unit_price' => (float) $line->avg_unit_cost,
                     'vat_rate' => 0,

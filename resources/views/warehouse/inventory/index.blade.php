@@ -16,7 +16,13 @@
             </div>
             <div class="wh-field">
                 <label for="inv_filter_unit_id">{{ __('Unit / Warehouse') }}</label>
-                <select id="inv_filter_unit_id" name="unit_id">
+                <select id="inv_filter_unit_id"
+                        name="unit_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.units') }}"
+                        data-scope="accessible"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
                     @foreach ($units as $unit)
                         <option value="{{ $unit->id }}" @selected((int) ($filters['unit_id'] ?? 0) === $unit->id)>{{ $unit->name }}</option>
@@ -25,10 +31,15 @@
             </div>
             <div class="wh-field">
                 <label for="inv_filter_item_id">{{ __('Item') }}</label>
-                <select id="inv_filter_item_id" name="item_id">
+                <select id="inv_filter_item_id"
+                        name="item_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.items') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
                     @foreach ($items as $item)
-                        <option value="{{ $item->id }}" @selected((int) ($filters['item_id'] ?? 0) === $item->id)>{{ $item->name }}</option>
+                        <option value="{{ $item->id }}" @selected((int) ($filters['item_id'] ?? 0) === $item->id)>{{ $item->code }} — {{ $item->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -42,11 +53,11 @@
             </div>
             <div class="wh-field">
                 <label for="inv_filter_min_qty">{{ __('Qty From') }}</label>
-                <input id="inv_filter_min_qty" type="number" step="0.001" name="min_qty" value="{{ $filters['min_qty'] ?? '' }}">
+                <input id="inv_filter_min_qty" type="text" inputmode="decimal" name="min_qty" data-decimals="3" class="js-numeric-input wh-input-num" value="{{ format_numeric_input($filters['min_qty'] ?? '', 3) }}" placeholder="0">
             </div>
             <div class="wh-field">
                 <label for="inv_filter_max_qty">{{ __('Qty To') }}</label>
-                <input id="inv_filter_max_qty" type="number" step="0.001" name="max_qty" value="{{ $filters['max_qty'] ?? '' }}">
+                <input id="inv_filter_max_qty" type="text" inputmode="decimal" name="max_qty" data-decimals="3" class="js-numeric-input wh-input-num" value="{{ format_numeric_input($filters['max_qty'] ?? '', 3) }}" placeholder="0">
             </div>
             <div class="wh-field">
                 <span class="wh-label" aria-hidden="true">&nbsp;</span>
@@ -80,7 +91,7 @@
                             <td>{{ $stock->item?->unit_of_measure }}</td>
                             <td class="wh-table__num"><strong>{{ format_qty($stock->on_hand_qty) }}</strong></td>
                             <td class="wh-table__num">{{ format_qty($stock->item?->min_stock) }}</td>
-                            <td class="wh-table__num">{{ format_unit_price($stock->avg_unit_cost) }}</td>
+                            <td class="wh-table__num">{{ format_money($stock->avg_unit_cost) }}</td>
                             <td class="wh-table__num"><strong>{{ format_money($stock->total_value) }}</strong></td>
                             <td>
                                 @if ($isBelow)

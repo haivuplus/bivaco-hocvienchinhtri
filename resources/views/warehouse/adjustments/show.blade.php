@@ -59,7 +59,7 @@
                                     0
                                 @endif
                             </td>
-                            <td class="wh-table__num">{{ format_unit_price($item->old_unit_price) }} &rarr; {{ format_unit_price($item->new_unit_price) }}</td>
+                            <td class="wh-table__num">{{ format_money($item->old_unit_price) }} &rarr; {{ format_money($item->new_unit_price) }}</td>
                             <td class="wh-table__num">{{ format_money($item->inventory_value_delta) }}</td>
                             <td class="wh-table__num">{{ format_money($item->cogs_value_delta) }}</td>
                         </tr>
@@ -157,8 +157,8 @@
                                 <td>{{ $imp->issue?->issue_date?->format('d/m/Y') }}</td>
                                 <td>{{ $imp->adjustmentItem?->item?->name }}</td>
                                 <td class="wh-table__num">{{ format_qty($imp->affected_qty) }}</td>
-                                <td class="wh-table__num">{{ format_unit_price($imp->old_unit_cost) }}</td>
-                                <td class="wh-table__num">{{ format_unit_price($imp->new_unit_cost) }}</td>
+                                <td class="wh-table__num">{{ format_money($imp->old_unit_cost) }}</td>
+                                <td class="wh-table__num">{{ format_money($imp->new_unit_cost) }}</td>
                                 <td class="wh-table__num"><strong>{{ format_money($imp->cogs_delta) }}</strong></td>
                             </tr>
                         @endforeach

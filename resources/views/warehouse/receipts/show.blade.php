@@ -95,8 +95,8 @@
                             <td class="wh-table__num"><strong>{{ format_qty($line->effective_qty) }}</strong></td>
                             <td class="wh-table__num">{{ format_qty($line->issued_qty) }}</td>
                             <td class="wh-table__num"><span class="wh-tag {{ (float) $line->remaining_qty > 0 ? 'wh-tag--ok' : 'wh-tag--warn' }}">{{ format_qty($line->remaining_qty) }}</span></td>
-                            <td class="wh-table__num">{{ format_unit_price($line->unit_price) }}</td>
-                            <td class="wh-table__num"><strong>{{ format_unit_price($line->effective_unit_price) }}</strong></td>
+                            <td class="wh-table__num">{{ format_money($line->unit_price) }}</td>
+                            <td class="wh-table__num"><strong>{{ format_money($line->effective_unit_price) }}</strong></td>
                             <td class="wh-table__num">{{ format_qty($line->vat_rate) }}%</td>
                             <td class="wh-table__num"><strong>{{ format_money($line->total_amount) }}</strong></td>
                         </tr>

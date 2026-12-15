@@ -84,13 +84,13 @@
                             </td>
                             <td>{{ $alloc->receiptItem?->receipt?->receipt_date?->format('d/m/Y') ?? '—' }}</td>
                             <td class="wh-table__num"><strong>{{ format_qty($alloc->qty) }}</strong> {{ $alloc->item?->unit_of_measure }}</td>
-                            <td class="wh-table__num">{{ format_unit_price($alloc->unit_price) }}</td>
+                            <td class="wh-table__num">{{ format_money($alloc->unit_price) }}</td>
                             <td class="wh-table__num">{{ format_money($alloc->amount) }}</td>
                             <td class="wh-table__num">
                                 @if (abs((float) $alloc->cogs_adjustment_amount) >= 0.01)
                                     <span class="wh-tag wh-tag--warn">{{ format_money($alloc->cogs_adjustment_amount) }}</span>
                                 @else
-                                    0 ₫
+                                    {{ format_money(0) }}
                                 @endif
                             </td>
                             <td class="wh-table__num"><strong>{{ format_money($effectiveCogs) }}</strong></td>
@@ -131,7 +131,7 @@
                                 <td>{{ $impact->adjustment?->approved_at?->format('d/m/Y H:i') }}</td>
                                 <td>{{ $impact->adjustment?->reason }}</td>
                                 <td class="wh-table__num">{{ format_qty($impact->affected_qty) }}</td>
-                                <td class="wh-table__num">{{ format_unit_price($impact->old_unit_cost) }} &rarr; {{ format_unit_price($impact->new_unit_cost) }}</td>
+                                <td class="wh-table__num">{{ format_money($impact->old_unit_cost) }} &rarr; {{ format_money($impact->new_unit_cost) }}</td>
                                 <td class="wh-table__num"><strong>{{ format_money($impact->cogs_delta) }}</strong></td>
                             </tr>
                         @endforeach

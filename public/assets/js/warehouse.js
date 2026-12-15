@@ -2,12 +2,6 @@
 (function ($) {
     'use strict';
 
-    window.trans = function (key) {
-        if (window.i18n && Object.prototype.hasOwnProperty.call(window.i18n, key)) {
-            return window.i18n[key];
-        }
-        return key;
-    };
 
     function formatNumber(num, decimals) {
         var dec = typeof decimals === 'number' ? decimals : 0;
@@ -17,6 +11,141 @@
             maximumFractionDigits: dec
         });
     }
+
+    function formatMoney(amount, withSymbol) {
+        var rounded = Math.round(Number(amount || 0));
+        if (Object.is(rounded, -0) || rounded === 0) {
+            rounded = 0;
+        }
+        var formatted = rounded.toLocaleString('en-US', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+
+        return withSymbol === false ? formatted : formatted + ' ₫';
+    }
+
+    function parseFormattedNumber(value) {
+        if (value === null || value === undefined || value === '') {
+            return 0;
+        }
+        var cleaned = String(value).replace(/,/g, '').trim();
+        var parsed = parseFloat(cleaned);
+
+        return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function formatNumericString(raw, maxDecimals, finalize) {
+        var str = String(raw === null || raw === undefined ? '' : raw);
+        if (str.trim() === '') {
+            return '';
+        }
+
+        var dec = typeof maxDecimals === 'number' && !Number.isNaN(maxDecimals) ? maxDecimals : 2;
+        var cleaned = str.replace(/[^\d.]/g, '');
+        if (!cleaned) {
+            return '';
+        }
+
+        var firstDot = cleaned.indexOf('.');
+        var intPart = firstDot >= 0 ? cleaned.slice(0, firstDot) : cleaned;
+        var decPart = '';
+        var hasDot = firstDot >= 0 && dec > 0;
+
+        if (hasDot) {
+            decPart = cleaned.slice(firstDot + 1).replace(/\./g, '').slice(0, dec);
+        }
+
+        intPart = intPart.replace(/^0+(?=\d)/, '');
+        if (intPart === '' && hasDot) {
+            intPart = '0';
+        }
+
+        var groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+        if (!hasDot) {
+            return groupedInt;
+        }
+
+        if (finalize) {
+            decPart = decPart.replace(/0+$/, '');
+            return decPart ? groupedInt + '.' + decPart : groupedInt;
+        }
+
+        return groupedInt + '.' + decPart;
+    }
+
+    function syncNumericValidity(el) {
+        var $el = $(el);
+        var raw = $el.val();
+        el.setCustomValidity('');
+
+        if (!raw || String(raw).trim() === '') {
+            return;
+        }
+
+        var num = parseFormattedNumber(raw);
+        var minAttr = $el.attr('data-min');
+        var maxAttr = $el.attr('data-max');
+
+        if (minAttr !== undefined && minAttr !== '' && num < parseFloat(minAttr)) {
+            el.setCustomValidity(window.trans('Value must be at least :min.').replace(':min', minAttr));
+            return;
+        }
+
+        if (maxAttr !== undefined && maxAttr !== '' && num > parseFloat(maxAttr)) {
+            el.setCustomValidity(window.trans('Value must be less than or equal to :max.').replace(':max', maxAttr));
+        }
+    }
+
+    function formatNumericElement($el, preserveCursor, finalize) {
+        if (!$el || !$el.length) {
+            return;
+        }
+        var el = $el.get(0);
+        var raw = $el.val();
+        var maxDec = parseInt($el.attr('data-decimals') || '2', 10);
+
+        var tokensBefore = 0;
+        var hadCursor = preserveCursor && document.activeElement === el && typeof el.selectionStart === 'number';
+        if (hadCursor) {
+            tokensBefore = raw.slice(0, el.selectionStart).replace(/[^\d.]/g, '').length;
+        }
+
+        var formatted = formatNumericString(raw, maxDec, Boolean(finalize));
+        if (formatted !== raw) {
+            $el.val(formatted);
+            if (hadCursor) {
+                var pos = formatted.length;
+                if (tokensBefore === 0) {
+                    pos = 0;
+                } else {
+                    var seen = 0;
+                    for (var i = 0; i < formatted.length; i++) {
+                        if (/[\d.]/.test(formatted.charAt(i))) {
+                            seen++;
+                            if (seen === tokensBefore) {
+                                pos = i + 1;
+                                break;
+                            }
+                        }
+                    }
+                }
+                el.setSelectionRange(pos, pos);
+            }
+        }
+
+        syncNumericValidity(el);
+    }
+
+    // Live comma thousands separator on all numeric & money inputs
+    $(document).on('input', '.js-numeric-input', function () {
+        formatNumericElement($(this), true, false);
+    });
+
+    $(document).on('blur', '.js-numeric-input', function () {
+        formatNumericElement($(this), false, true);
+    });
 
     function escapeHtml(text) {
         return $('<div>').text(text === null || text === undefined ? '' : String(text)).html();
@@ -44,6 +173,198 @@
             });
         }
     }
+
+    function initSelect2Ajax($scope) {
+        if (typeof $.fn.select2 !== 'function') {
+            return;
+        }
+
+        var $targets = ($scope && $scope.length ? $scope.find('select.js-select2-ajax') : $('select.js-select2-ajax'))
+            .filter(function () {
+                return !$(this).hasClass('select2-hidden-accessible');
+            });
+
+        $targets.each(function () {
+            var $select = $(this);
+            var url = $select.data('ajax-url');
+            if (!url) {
+                return;
+            }
+
+            var isLotSelect = Boolean(Number($select.data('lot-select')));
+            var allowClear = Boolean($select.data('allow-clear')) && !$select.prop('required');
+            var placeholder = $select.data('placeholder') || window.trans('Select an option');
+            var $modalDialog = $select.closest('.wh-modal__dialog');
+
+            var options = {
+                width: '100%',
+                placeholder: placeholder,
+                allowClear: allowClear,
+                minimumInputLength: 0,
+                language: {
+                    noResults: function () {
+                        return window.trans('No matches found');
+                    },
+                    searching: function () {
+                        return window.trans('Searching...');
+                    },
+                    loadingMore: function () {
+                        return window.trans('Loading more results...');
+                    },
+                    errorLoading: function () {
+                        return window.trans('Unable to load results.');
+                    }
+                },
+                ajax: {
+                    url: url,
+                    dataType: 'json',
+                    delay: 250,
+                    cache: true,
+                    data: function (params) {
+                        var query = {
+                            q: params.term || '',
+                            page: params.page || 1
+                        };
+
+                        if (isLotSelect) {
+                            query.unit_id = $select.closest('.js-issue-form').find('.js-issue-unit').val() || '';
+                            query.item_id = $select.closest('.js-issue-line').find('.js-issue-item-select').val() || '';
+                            return query;
+                        }
+
+                        if ($select.data('scope')) {
+                            query.scope = $select.data('scope');
+                        }
+                        if ($select.data('active-only')) {
+                            query.active_only = 1;
+                        }
+                        if ($select.data('with-costing')) {
+                            query.with_costing = 1;
+                        }
+                        if ($select.data('with-uom')) {
+                            query.with_uom = 1;
+                        }
+                        if ($select.data('include-all-units')) {
+                            query.include_all_units = 1;
+                        }
+
+                        return query;
+                    },
+                    processResults: function (res) {
+                        if (isLotSelect) {
+                            var lotData = (res && res.data) || {};
+                            return {
+                                results: lotData.lots || [],
+                                pagination: lotData.pagination || { more: false }
+                            };
+                        }
+
+                        return {
+                            results: (res && res.results) || [],
+                            pagination: (res && res.pagination) || { more: false }
+                        };
+                    }
+                }
+            };
+
+            if ($modalDialog.length) {
+                options.dropdownParent = $modalDialog;
+            }
+
+            $select.select2(options);
+        });
+    }
+
+    function setSelect2Option($select, value, label, attrs) {
+        if (!$select || !$select.length) {
+            return;
+        }
+
+        var strVal = value === null || value === undefined ? '' : String(value);
+        if (!strVal) {
+            $select.val('').trigger('change');
+            return;
+        }
+
+        var $existing = $select.find('option').filter(function () {
+            return String($(this).val()) === strVal;
+        }).first();
+
+        if ($existing.length) {
+            if (label) {
+                $existing.text(label);
+            }
+        } else {
+            var opt = new Option(label || strVal, strVal, true, true);
+            $select.append(opt);
+            $existing = $(opt);
+        }
+
+        if (attrs && attrs.uom !== undefined) {
+            $existing.attr('data-uom', attrs.uom).data('uom', attrs.uom);
+        }
+        if (attrs && attrs.costing !== undefined) {
+            $existing.attr('data-costing', attrs.costing).data('costing', attrs.costing);
+        }
+
+        $select.val(strVal).trigger('change');
+    }
+
+    function cloneRowWithSelect2($templateRow) {
+        var $selects = $templateRow.find('select.js-select2-ajax.select2-hidden-accessible');
+        $selects.each(function () {
+            $(this).select2('destroy');
+        });
+
+        var $clone = $templateRow.clone();
+
+        initSelect2Ajax($templateRow);
+
+        return $clone;
+    }
+
+    var suppressNextModalEsc = false;
+
+    $(document).on('select2:closing', 'select.js-select2-ajax', function () {
+        suppressNextModalEsc = true;
+        window.setTimeout(function () {
+            suppressNextModalEsc = false;
+        }, 60);
+    });
+
+    $(document).on('select2:select', 'select.js-select2-ajax', function (e) {
+        var data = e.params && e.params.data ? e.params.data : null;
+        if (!data) {
+            return;
+        }
+
+        var $select = $(this);
+        var $opt = $select.find('option').filter(function () {
+            return String($(this).val()) === String(data.id);
+        }).first();
+
+        if (data.unit_of_measure !== undefined) {
+            $opt.attr('data-uom', data.unit_of_measure).data('uom', data.unit_of_measure);
+        }
+        if (data.costing_method !== undefined) {
+            $opt.attr('data-costing', data.costing_method).data('costing', data.costing_method);
+        }
+
+        if ($select.hasClass('js-receipt-item-select')) {
+            recalculateReceiptForm($select.closest('.js-receipt-form'));
+        }
+        if ($select.hasClass('js-issue-unit')) {
+            syncIssueFormCostingAndTransfer($select.closest('.js-issue-form'));
+        }
+    });
+
+    $(document).on('select2:open', function () {
+        var searchField = document.querySelector('.select2-container--open .select2-search__field');
+        if (searchField && !searchField.getAttribute('aria-label')) {
+            searchField.setAttribute('aria-label', window.trans('Search...'));
+            searchField.setAttribute('placeholder', window.trans('Search...'));
+        }
+    });
 
     function initCsrfAjax() {
         var token = $('meta[name="csrf-token"]').attr('content');
@@ -127,6 +448,11 @@
         var $activeModal = $openModals.last();
 
         if (e.key === 'Escape') {
+            if (suppressNextModalEsc || $('.select2-container--open').length) {
+                suppressNextModalEsc = false;
+                $activeModal.find('select.js-select2-ajax').select2('close');
+                return;
+            }
             e.preventDefault();
             closeModal($activeModal);
             return;
@@ -182,25 +508,25 @@
                 $(this).attr('name', 'items[' + idx + '][' + field + ']');
             });
 
-            var qty = parseFloat($row.find('.js-line-qty').val() || 0);
-            var price = parseFloat($row.find('.js-line-price').val() || 0);
-            var vat = parseFloat($row.find('.js-line-vat').val() || 0);
+            var qty = parseFormattedNumber($row.find('.js-line-qty').val());
+            var price = parseFormattedNumber($row.find('.js-line-price').val());
+            var vat = parseFormattedNumber($row.find('.js-line-vat').val());
 
             var sub = Math.round(qty * price * 100) / 100;
             var vatAmt = Math.round(sub * (vat / 100) * 100) / 100;
             var total = Math.round((sub + vatAmt) * 100) / 100;
 
-            $row.find('.js-line-subtotal').text(formatNumber(sub, 0));
-            $row.find('.js-line-total').text(formatNumber(total, 0));
+            $row.find('.js-line-subtotal').text(formatMoney(sub));
+            $row.find('.js-line-total').text(formatMoney(total));
 
             grandSub += sub;
             grandVat += vatAmt;
             grandTotal += total;
         });
 
-        $form.find('.js-receipt-grand-subtotal').text(formatNumber(grandSub, 0));
-        $form.find('.js-receipt-grand-vat').text(formatNumber(grandVat, 0));
-        $form.find('.js-receipt-grand-total').text(formatNumber(grandTotal, 0));
+        $form.find('.js-receipt-grand-subtotal').text(formatMoney(grandSub));
+        $form.find('.js-receipt-grand-vat').text(formatMoney(grandVat));
+        $form.find('.js-receipt-grand-total').text(formatMoney(grandTotal));
     }
 
     function toggleSourceIssueLookup($form) {
@@ -224,13 +550,16 @@
     $(document).on('click', '.js-add-receipt-line', function () {
         var $form = $(this).closest('.js-receipt-form');
         var $tbody = $form.find('.js-receipt-lines-body');
-        var $clone = $tbody.find('.js-receipt-line').first().clone();
-        $clone.find('input[type="number"]').each(function () {
+        var $firstRow = $tbody.find('.js-receipt-line').first();
+        var $clone = cloneRowWithSelect2($firstRow);
+        $clone.find('.js-numeric-input').each(function () {
             var field = $(this).data('field');
             $(this).val(field === 'qty' ? '1' : '0');
+            formatNumericElement($(this), false, true);
         });
         $clone.find('select').prop('selectedIndex', 0);
         $tbody.append($clone);
+        initSelect2Ajax($clone);
         recalculateReceiptForm($form);
     });
 
@@ -272,16 +601,22 @@
             }
             $form.find('.js-receipt-source-doc-no').val(res.data.code);
             var $tbody = $form.find('.js-receipt-lines-body');
-            var $template = $tbody.find('.js-receipt-line').first().clone();
+            var $firstRow = $tbody.find('.js-receipt-line').first();
+            var $template = cloneRowWithSelect2($firstRow);
             $tbody.empty();
 
             res.data.items.forEach(function (line) {
                 var $row = $template.clone();
-                $row.find('.js-receipt-item-select').val(line.item_id);
+                var $itemSelect = $row.find('.js-receipt-item-select');
+                setSelect2Option($itemSelect, line.item_id, line.item_text, { uom: line.unit_of_measure || '' });
                 $row.find('.js-line-qty').val(line.qty);
                 $row.find('.js-line-price').val(line.unit_price);
                 $row.find('.js-line-vat').val(line.vat_rate || 0);
+                $row.find('.js-numeric-input').each(function () {
+                    formatNumericElement($(this), false, true);
+                });
                 $tbody.append($row);
+                initSelect2Ajax($row);
             });
 
             recalculateReceiptForm($form);
@@ -332,28 +667,22 @@
             return;
         }
 
-        $.getJSON(lotsUrl, { unit_id: unitId, item_id: itemId }).done(function (res) {
+        $.getJSON(lotsUrl, { unit_id: unitId, item_id: itemId, per_page: 1 }).done(function (res) {
             if (res.error || !res.data) {
                 return;
             }
-            $row.find('.js-issue-on-hand').val(formatNumber(res.data.on_hand_qty, 3));
-
-            var $lotSelect = $row.find('.js-issue-lot-select');
-            var prevVal = $lotSelect.val();
-            $lotSelect.empty().append('<option value="">' + escapeHtml(window.trans('Select lot')) + '</option>');
-
-            (res.data.lots || []).forEach(function (lot) {
-                var label = lot.receipt_code + ' (' + lot.receipt_date + ') — ' + window.trans('Remaining') + ': ' + formatNumber(lot.remaining_qty, 3) + ' @ ' + formatNumber(lot.effective_unit_price, 0);
-                $lotSelect.append('<option value="' + lot.id + '">' + escapeHtml(label) + '</option>');
-            });
-
-            if (prevVal) {
-                $lotSelect.val(prevVal);
-            }
+            $row.find('.js-issue-on-hand').val(formatNumericString(res.data.on_hand_qty, 3, true));
         });
     }
 
+    var issuePreviewSeq = 0;
+    var issuePreviewTimer = null;
+
     function triggerIssuePreview($form) {
+        if (issuePreviewTimer) {
+            window.clearTimeout(issuePreviewTimer);
+            issuePreviewTimer = null;
+        }
         var previewUrl = $form.data('preview-url');
         var unitId = $form.find('.js-issue-unit').val();
         var method = $form.find('.js-issue-costing-method').val();
@@ -366,8 +695,11 @@
         var items = [];
         $form.find('.js-issue-line').each(function () {
             var itemId = $(this).find('.js-issue-item-select').val();
-            var qty = parseFloat($(this).find('.js-issue-qty').val() || 0);
+            var qty = parseFormattedNumber($(this).find('.js-issue-qty').val());
             var lotId = $(this).find('.js-issue-lot-select').val();
+            if (method === 'specific_lot' && !lotId) {
+                return;
+            }
             if (itemId && qty > 0) {
                 items.push({
                     item_id: itemId,
@@ -379,9 +711,12 @@
 
         var $previewCard = $form.find('.js-issue-preview-box');
         if (!items.length) {
+            issuePreviewSeq++;
             $previewCard.hide();
             return;
         }
+
+        var seq = ++issuePreviewSeq;
 
         $.ajax({
             url: previewUrl,
@@ -392,7 +727,7 @@
                 items: items
             }
         }).done(function (res) {
-            if (res.error || !res.data) {
+            if (seq !== issuePreviewSeq || res.error || !res.data) {
                 return;
             }
 
@@ -404,13 +739,13 @@
                     '<td>' + escapeHtml(alloc.item_name) + '</td>' +
                     '<td><span class="wh-tag wh-tag--blue">' + escapeHtml(alloc.receipt_code || '-') + '</span> <small class="wh-muted">' + escapeHtml(alloc.receipt_date || '') + '</small></td>' +
                     '<td class="wh-table__num">' + formatNumber(alloc.qty, 3) + ' ' + escapeHtml(alloc.unit_of_measure) + '</td>' +
-                    '<td class="wh-table__num">' + formatNumber(alloc.unit_price, 3) + '</td>' +
-                    '<td class="wh-table__num"><strong>' + formatNumber(alloc.amount, 0) + '</strong></td>' +
+                    '<td class="wh-table__num">' + formatMoney(alloc.unit_price) + '</td>' +
+                    '<td class="wh-table__num"><strong>' + formatMoney(alloc.amount) + '</strong></td>' +
                     '</tr>';
                 $tbody.append(rowHtml);
             });
 
-            $previewCard.find('.js-issue-preview-total').text(formatNumber(res.data.total_amount, 0));
+            $previewCard.find('.js-issue-preview-total').text(formatMoney(res.data.total_amount));
             $previewCard.find('.js-issue-preview-shortage').toggle(Boolean(res.data.has_shortage));
             $previewCard.show();
         });
@@ -425,6 +760,7 @@
         }
         syncIssueFormCostingAndTransfer($form);
         $form.find('.js-issue-line').each(function () {
+            $(this).find('.js-issue-lot-select').val('').trigger('change');
             refreshIssueLineStock($(this));
         });
         triggerIssuePreview($form);
@@ -438,22 +774,36 @@
 
     $(document).on('change', '.js-issue-form .js-issue-item-select', function () {
         var $row = $(this).closest('.js-issue-line');
+        $row.find('.js-issue-lot-select').val('').trigger('change');
         refreshIssueLineStock($row);
         triggerIssuePreview($row.closest('.js-issue-form'));
     });
 
-    $(document).on('change input', '.js-issue-form .js-issue-qty, .js-issue-form .js-issue-lot-select', function () {
+    $(document).on('input', '.js-issue-form .js-issue-qty', function () {
+        var $form = $(this).closest('.js-issue-form');
+        if (issuePreviewTimer) {
+            window.clearTimeout(issuePreviewTimer);
+        }
+        issuePreviewTimer = window.setTimeout(function () {
+            triggerIssuePreview($form);
+        }, 120);
+    });
+
+    $(document).on('change', '.js-issue-form .js-issue-qty, .js-issue-form .js-issue-lot-select', function () {
         triggerIssuePreview($(this).closest('.js-issue-form'));
     });
 
     $(document).on('click', '.js-add-issue-line', function () {
         var $form = $(this).closest('.js-issue-form');
         var $tbody = $form.find('.js-issue-lines-body');
-        var $clone = $tbody.find('.js-issue-line').first().clone();
+        var $firstRow = $tbody.find('.js-issue-line').first();
+        var $clone = cloneRowWithSelect2($firstRow);
         $clone.find('.js-issue-qty').val('1');
         $clone.find('.js-issue-on-hand').val('0');
         $clone.find('.js-issue-item-select').prop('selectedIndex', 0);
+        $clone.find('.js-issue-lot-select').val('');
         $tbody.append($clone);
+        initSelect2Ajax($clone);
         reindexIssueLines($form);
         refreshIssueLineStock($clone);
         triggerIssuePreview($form);
@@ -481,8 +831,8 @@
         $form.find('.js-adj-line').each(function () {
             items.push({
                 stock_receipt_item_id: $(this).find('.js-adj-receipt-item-id').val(),
-                new_qty: $(this).find('.js-adj-new-qty').val(),
-                new_unit_price: $(this).find('.js-adj-new-price').val()
+                new_qty: parseFormattedNumber($(this).find('.js-adj-new-qty').val()),
+                new_unit_price: parseFormattedNumber($(this).find('.js-adj-new-price').val())
             });
         });
 
@@ -498,8 +848,8 @@
             var data = res.data;
             var $box = $('.js-adjustment-preview-box');
             $box.find('.js-adj-method-label').text(data.costing_method_label);
-            $box.find('.js-adj-inv-delta').text(formatNumber(data.total_inventory_value_delta, 0));
-            $box.find('.js-adj-cogs-delta').text(formatNumber(data.total_cogs_delta, 0));
+            $box.find('.js-adj-inv-delta').text(formatMoney(data.total_inventory_value_delta));
+            $box.find('.js-adj-cogs-delta').text(formatMoney(data.total_cogs_delta));
             $box.find('.js-adj-issue-count').text(data.affected_issue_count);
             $box.find('.js-adj-discrepancy-alert').toggle(Boolean(data.has_discrepancy));
 
@@ -516,9 +866,9 @@
                     '<td class="wh-table__num">' + formatNumber(line.old_qty, 3) + ' -> ' + formatNumber(line.new_qty, 3) + '</td>' +
                     '<td class="wh-table__num">' + formatNumber(line.applied_stock_qty_delta, 3) + '</td>' +
                     '<td class="wh-table__num">' + discBadge + '</td>' +
-                    '<td class="wh-table__num">' + formatNumber(line.old_unit_price, 0) + ' -> ' + formatNumber(line.new_unit_price, 0) + '</td>' +
-                    '<td class="wh-table__num">' + formatNumber(line.inventory_value_delta, 0) + '</td>' +
-                    '<td class="wh-table__num">' + formatNumber(line.cogs_value_delta, 0) + '</td>' +
+                    '<td class="wh-table__num">' + formatMoney(line.old_unit_price) + ' -> ' + formatMoney(line.new_unit_price) + '</td>' +
+                    '<td class="wh-table__num">' + formatMoney(line.inventory_value_delta) + '</td>' +
+                    '<td class="wh-table__num">' + formatMoney(line.cogs_value_delta) + '</td>' +
                     '</tr>'
                 );
             });
@@ -531,9 +881,9 @@
                     '<td>' + escapeHtml(imp.issue_code) + '</td>' +
                     '<td>' + escapeHtml(imp.issue_date) + '</td>' +
                     '<td class="wh-table__num">' + formatNumber(imp.affected_qty, 3) + '</td>' +
-                    '<td class="wh-table__num">' + formatNumber(imp.old_unit_cost, 3) + '</td>' +
-                    '<td class="wh-table__num">' + formatNumber(imp.new_unit_cost, 3) + '</td>' +
-                    '<td class="wh-table__num"><strong>' + formatNumber(imp.cogs_delta, 0) + '</strong></td>' +
+                    '<td class="wh-table__num">' + formatMoney(imp.old_unit_cost) + '</td>' +
+                    '<td class="wh-table__num">' + formatMoney(imp.new_unit_cost) + '</td>' +
+                    '<td class="wh-table__num"><strong>' + formatMoney(imp.cogs_delta) + '</strong></td>' +
                     '</tr>'
                 );
             });
@@ -615,9 +965,11 @@
         $modal.find('form').attr('action', $btn.data('action'));
         $modal.find('input[name="code"]').val($btn.data('code'));
         $modal.find('input[name="name"]').val($btn.data('name'));
-        $modal.find('select[name="item_category_id"]').val($btn.data('category'));
+        setSelect2Option($modal.find('select[name="item_category_id"]'), $btn.data('category'), $btn.data('category-name'));
         $modal.find('input[name="unit_of_measure"]').val($btn.data('uom'));
-        $modal.find('input[name="min_stock"]').val($btn.data('min-stock'));
+        var $minStock = $modal.find('input[name="min_stock"]');
+        $minStock.val($btn.data('min-stock'));
+        formatNumericElement($minStock, false, true);
         $modal.find('input[name="is_active"]').prop('checked', Boolean(Number($btn.data('active'))));
         openModal($modal, this);
     });
@@ -630,7 +982,7 @@
         $modal.find('input[name="username"]').val($btn.data('username'));
         $modal.find('input[name="email"]').val($btn.data('email'));
         $modal.find('select[name="role_id"]').val($btn.data('role'));
-        $modal.find('select[name="unit_id"]').val($btn.data('unit') || '');
+        setSelect2Option($modal.find('select[name="unit_id"]'), $btn.data('unit'), $btn.data('unit-name'));
         $modal.find('input[name="expires_at"]').val($btn.data('expires') || '');
         $modal.find('input[name="is_active"]').prop('checked', Boolean(Number($btn.data('active'))));
         $modal.find('input[name="password"]').val('');
@@ -680,6 +1032,11 @@
 
     $(function () {
         initCsrfAjax();
+        initSelect2Ajax();
+
+        $('.js-numeric-input').each(function () {
+            formatNumericElement($(this), false, true);
+        });
 
         $('.js-receipt-form').each(function () {
             toggleSourceIssueLookup($(this));

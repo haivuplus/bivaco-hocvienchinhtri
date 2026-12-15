@@ -48,6 +48,84 @@ if (! function_exists('accessible_unit_id')) {
     }
 }
 
+if (! function_exists('normalize_numeric_input')) {
+    /**
+     * Strip valid comma thousands separators so formatted numeric inputs parse cleanly.
+     */
+    function normalize_numeric_input(mixed $value): mixed
+    {
+        if (! is_scalar($value)) {
+            return $value;
+        }
+
+        $trimmed = trim((string) $value);
+        if ($trimmed === '') {
+            return $trimmed;
+        }
+
+        if (preg_match('/^-?(?:\d+|\d{1,3}(?:,\d{3})*)(?:\.\d+)?$/', $trimmed)) {
+            return str_replace(',', '', $trimmed);
+        }
+
+        return $trimmed;
+    }
+}
+
+if (! function_exists('normalize_numeric_items')) {
+    /**
+     * Normalize formatted numeric attributes across an array of line-item payloads.
+     */
+    function normalize_numeric_items(?array $items, array $fields): ?array
+    {
+        if ($items === null) {
+            return null;
+        }
+
+        foreach ($items as $index => $line) {
+            if (! is_array($line)) {
+                continue;
+            }
+
+            foreach ($fields as $field) {
+                if (array_key_exists($field, $line)) {
+                    $items[$index][$field] = normalize_numeric_input($line[$field]);
+                }
+            }
+        }
+
+        return $items;
+    }
+}
+
+if (! function_exists('format_numeric_input')) {
+    /**
+     * Format numeric values with comma thousands separators for input fields.
+     */
+    function format_numeric_input(int|float|string|null $value, int $maxDecimals = 3): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        $normalized = normalize_numeric_input($value);
+        if (! is_numeric($normalized)) {
+            return (string) $value;
+        }
+
+        $rounded = round((float) $normalized, $maxDecimals);
+        if (abs($rounded) < (1 / (10 ** ($maxDecimals + 1)))) {
+            return '0';
+        }
+
+        $formatted = number_format($rounded, $maxDecimals, '.', ',');
+        if ($maxDecimals > 0) {
+            $formatted = rtrim(rtrim($formatted, '0'), '.');
+        }
+
+        return $formatted === '' ? '0' : $formatted;
+    }
+}
+
 if (! function_exists('format_qty')) {
     /**
      * Format inventory quantity cleanly without redundant decimal zeros.
@@ -108,17 +186,11 @@ if (! function_exists('format_money')) {
 
 if (! function_exists('format_unit_price')) {
     /**
-     * Format unit price (integer if whole, otherwise up to 3 decimal places).
+     * Format unit price consistently using format_money().
      */
     function format_unit_price(int|float|string|null $price): string
     {
-        $value = round((float) ($price ?? 0), 3);
-
-        if (abs($value - round($value)) < 0.0005) {
-            return number_format($value, 0, ',', '.');
-        }
-
-        return rtrim(rtrim(number_format($value, 3, ',', '.'), '0'), ',');
+        return format_money($price ?? 0);
     }
 }
 

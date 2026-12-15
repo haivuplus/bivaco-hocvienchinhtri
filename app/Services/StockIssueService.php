@@ -16,7 +16,7 @@ use App\Models\Unit;
 use App\Models\UnitItemStock;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -59,23 +59,29 @@ class StockIssueService
 
     /**
      * Get open receipt lots with positive remaining quantity for a unit and item.
-     *
-     * @return Collection<int, StockReceiptItem>
      */
-    public function availableLots(int $unitId, int $itemId): Collection
+    public function availableLots(int $unitId, int $itemId, ?string $search = null, int $perPage = 20): Paginator
     {
+        $term = trim((string) $search);
+
         return StockReceiptItem::query()
             ->join('stock_receipts', 'stock_receipts.id', '=', 'stock_receipt_items.stock_receipt_id')
             ->where('stock_receipts.unit_id', $unitId)
             ->where('stock_receipts.status', ReceiptStatus::Active->value)
             ->where('stock_receipt_items.item_id', $itemId)
             ->where('stock_receipt_items.remaining_qty', '>', 0)
+            ->when($term !== '', function ($query) use ($term) {
+                $query->where(function ($sub) use ($term) {
+                    $sub->where('stock_receipts.code', 'like', "%{$term}%")
+                        ->orWhere('stock_receipts.source_doc_no', 'like', "%{$term}%");
+                });
+            })
             ->select('stock_receipt_items.*')
             ->with('receipt:id,code,receipt_date')
             ->orderBy('stock_receipts.receipt_date')
             ->orderBy('stock_receipts.id')
             ->orderBy('stock_receipt_items.id')
-            ->get();
+            ->simplePaginate($perPage);
     }
 
     /**

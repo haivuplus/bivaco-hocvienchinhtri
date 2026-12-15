@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Item;
-use App\Models\Unit;
 use App\Services\InventoryReportService;
+use App\Services\LookupService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -13,6 +12,7 @@ class ReportController extends Controller
 {
     public function __construct(
         private InventoryReportService $reportService,
+        private LookupService $lookupService,
     ) {}
 
     public function index(Request $request): View
@@ -26,8 +26,8 @@ class ReportController extends Controller
         }
 
         $report = $this->reportService->buildReports($filters, $user);
-        $units = Unit::query()->accessibleBy($user)->orderBy('code')->get(['id', 'code', 'name']);
-        $items = Item::query()->orderBy('code')->get(['id', 'code', 'name']);
+        $units = $this->lookupService->selectedUnits($user, $filters['unit_id'] ?? null);
+        $items = $this->lookupService->selectedItems(! empty($filters['item_id']) ? [$filters['item_id']] : []);
 
         return view('warehouse.reports.index', compact('report', 'filters', 'units', 'items', 'canViewAllUnits'));
     }

@@ -19,7 +19,14 @@
             </div>
             <div class="wh-field">
                 <label for="report_unit_id">{{ __('Unit / Warehouse') }}</label>
-                <select id="report_unit_id" name="unit_id" @disabled(! $canViewAllUnits && auth()->user()?->unit_id !== null)>
+                <select id="report_unit_id"
+                        name="unit_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.units') }}"
+                        data-scope="accessible"
+                        data-placeholder="{{ __('All units') }}"
+                        data-allow-clear="{{ $canViewAllUnits || auth()->user()?->unit_id === null ? 'true' : 'false' }}"
+                        @disabled(! $canViewAllUnits && auth()->user()?->unit_id !== null)>
                     @if ($canViewAllUnits || auth()->user()?->unit_id === null)
                         <option value="">{{ __('All units') }}</option>
                     @endif
@@ -30,10 +37,15 @@
             </div>
             <div class="wh-field">
                 <label for="report_item_id">{{ __('Item') }}</label>
-                <select id="report_item_id" name="item_id">
+                <select id="report_item_id"
+                        name="item_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.items') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
                     @foreach ($items as $item)
-                        <option value="{{ $item->id }}" @selected((int) ($filters['item_id'] ?? 0) === $item->id)>{{ $item->name }}</option>
+                        <option value="{{ $item->id }}" @selected((int) ($filters['item_id'] ?? 0) === $item->id)>{{ $item->code }} — {{ $item->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -137,7 +149,7 @@
                             <td>{{ $rItem->unit_name }}</td>
                             <td>{{ $rItem->item_name }}</td>
                             <td class="wh-table__num">{{ format_qty($rItem->effective_qty) }} {{ $rItem->unit_of_measure }}</td>
-                            <td class="wh-table__num">{{ format_unit_price($rItem->effective_unit_price) }}</td>
+                            <td class="wh-table__num">{{ format_money($rItem->effective_unit_price) }}</td>
                             <td class="wh-table__num">{{ format_qty($rItem->vat_rate) }}%</td>
                             <td class="wh-table__num"><strong>{{ format_money($rItem->total_amount) }}</strong></td>
                         </tr>
@@ -177,7 +189,7 @@
                             <td>{{ $alloc->item_name }}</td>
                             <td>{{ $alloc->lot_receipt_code ?? '—' }}</td>
                             <td class="wh-table__num">{{ format_qty($alloc->qty) }} {{ $alloc->unit_of_measure }}</td>
-                            <td class="wh-table__num">{{ format_unit_price($alloc->unit_price) }}</td>
+                            <td class="wh-table__num">{{ format_money($alloc->unit_price) }}</td>
                             <td class="wh-table__num">{{ format_money($alloc->cogs_adjustment_amount) }}</td>
                             <td class="wh-table__num"><strong>{{ format_money((float) $alloc->amount + (float) $alloc->cogs_adjustment_amount) }}</strong></td>
                         </tr>

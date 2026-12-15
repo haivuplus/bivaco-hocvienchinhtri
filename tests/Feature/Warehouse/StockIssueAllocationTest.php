@@ -69,14 +69,20 @@ test('fifo issue across two lots produces two separate allocation rows with dist
     expect((float) $stock->on_hand_qty)->toBe(2.0)
         ->and((float) $stock->total_value)->toBe(150000.0);
 
+    // Money and unit price helpers format consistently with comma separators
+    expect(format_money(1234567))->toBe('1,234,567 ₫')
+        ->and(format_unit_price(60000))->toBe('60,000 ₫');
+
     // UI displays both FIFO lot lines
     $this->actingAs($admin)
         ->get(route('issues.index'))
         ->assertOk()
         ->assertSee($rOld->code)
         ->assertSee($rNew->code)
-        ->assertSee('60.000')
-        ->assertSee('75.000');
+        ->assertSee('60,000 ₫')
+        ->assertSee('75,000 ₫')
+        ->assertDontSee('60.000')
+        ->assertDontSee('75.000');
 });
 
 test('issue exceeding stock is blocked and never produces negative inventory', function () {

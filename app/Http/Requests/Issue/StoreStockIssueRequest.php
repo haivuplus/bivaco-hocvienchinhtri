@@ -14,6 +14,15 @@ class StoreStockIssueRequest extends FormRequest
         return has_permission('issues.create');
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_array($this->input('items'))) {
+            $this->merge([
+                'items' => normalize_numeric_items($this->input('items'), ['qty']),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [

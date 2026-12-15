@@ -22,9 +22,14 @@
                     </div>
                     <div class="wh-field">
                         <label for="create_item_category" class="wh-required">{{ __('Item Category') }}</label>
-                        <select id="create_item_category" name="item_category_id" required>
+                        <select id="create_item_category"
+                                name="item_category_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.item-categories') }}"
+                                data-placeholder="{{ __('Select category') }}"
+                                required>
                             @foreach ($categories as $cat)
-                                <option value="{{ $cat->id }}" @selected((int) old('item_category_id') === $cat->id)>{{ $cat->name }}</option>
+                                <option value="{{ $cat->id }}" @selected((int) old('item_category_id', $categories->first()?->id) === $cat->id)>{{ $cat->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -34,7 +39,7 @@
                     </div>
                     <div class="wh-field">
                         <label for="create_item_min_stock" class="wh-required">{{ __('Minimum Stock') }}</label>
-                        <input id="create_item_min_stock" type="number" step="0.001" min="0" name="min_stock" value="{{ old('min_stock', 10) }}" required>
+                        <input id="create_item_min_stock" type="text" inputmode="decimal" name="min_stock" data-decimals="3" data-min="0" class="js-numeric-input wh-input-num" value="{{ format_numeric_input(old('min_stock', 10), 3) }}" required>
                     </div>
                     <div class="wh-field">
                         <span class="wh-label">{{ __('Active Status') }}</span>
@@ -58,9 +63,14 @@
             </div>
             <div class="wh-field">
                 <label for="item_filter_category">{{ __('Item Category') }}</label>
-                <select id="item_filter_category" name="item_category_id">
+                <select id="item_filter_category"
+                        name="item_category_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.item-categories') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
                     <option value="">{{ __('All') }}</option>
-                    @foreach ($categories as $cat)
+                    @foreach ($filterCategories as $cat)
                         <option value="{{ $cat->id }}" @selected((int) ($filters['item_category_id'] ?? 0) === $cat->id)>{{ $cat->name }}</option>
                     @endforeach
                 </select>
@@ -116,6 +126,7 @@
                                                 data-code="{{ $item->code }}"
                                                 data-name="{{ $item->name }}"
                                                 data-category="{{ $item->item_category_id }}"
+                                                data-category-name="{{ $item->category?->name }}"
                                                 data-uom="{{ $item->unit_of_measure }}"
                                                 data-min-stock="{{ (float) $item->min_stock }}"
                                                 data-active="{{ $item->is_active ? 1 : 0 }}">
@@ -161,14 +172,15 @@
                     <div class="wh-field"><label for="edit_item_name" class="wh-required">{{ __('Item Name') }}</label><input id="edit_item_name" type="text" name="name" autocomplete="off" required></div>
                     <div class="wh-field">
                         <label for="edit_item_category" class="wh-required">{{ __('Item Category') }}</label>
-                        <select id="edit_item_category" name="item_category_id" required>
-                            @foreach ($categories as $cat)
-                                <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                            @endforeach
-                        </select>
+                        <select id="edit_item_category"
+                                name="item_category_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.item-categories') }}"
+                                data-placeholder="{{ __('Select category') }}"
+                                required></select>
                     </div>
                     <div class="wh-field"><label for="edit_item_uom" class="wh-required">{{ __('Unit of Measure') }}</label><input id="edit_item_uom" type="text" name="unit_of_measure" required></div>
-                    <div class="wh-field"><label for="edit_item_min_stock" class="wh-required">{{ __('Minimum Stock') }}</label><input id="edit_item_min_stock" type="number" step="0.001" min="0" name="min_stock" required></div>
+                    <div class="wh-field"><label for="edit_item_min_stock" class="wh-required">{{ __('Minimum Stock') }}</label><input id="edit_item_min_stock" type="text" inputmode="decimal" name="min_stock" data-decimals="3" data-min="0" class="js-numeric-input wh-input-num" required></div>
                     <div class="wh-field">
                         <span class="wh-label">{{ __('Active Status') }}</span>
                         <label class="wh-checkbox-label"><input type="checkbox" class="wh-checkbox" name="is_active" value="1"> <span>{{ __('Active') }}</span></label>

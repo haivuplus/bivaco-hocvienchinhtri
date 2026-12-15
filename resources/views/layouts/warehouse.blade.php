@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined">
     <link rel="stylesheet" href="{{ asset('assets/lib/toastr-custom/css/toastr.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/lib/fancybox/fancybox.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/lib/select2/select2.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/warehouse.css') }}?v={{ $appVersion }}">
 </head>
 
@@ -97,6 +98,7 @@
     <script src="{{ asset('assets/lib/jquery/jquery.min.js') }}"></script>
     <script src="{{ asset('assets/lib/toastr-custom/js/toastr.js') }}"></script>
     <script src="{{ asset('assets/lib/fancybox/fancybox.min.js') }}"></script>
+    <script src="{{ asset('assets/lib/select2/select2.min.js') }}"></script>
 
     {{-- ====== I18N ====== --}}
     <script src="{{ url('/lang-js/' . app()->getLocale()) }}"></script>

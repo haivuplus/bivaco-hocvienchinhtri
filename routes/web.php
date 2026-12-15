@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InventoryDiscrepancyController;
+use App\Http\Controllers\ItemCategoryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\ReceiptAdjustmentController;
@@ -53,7 +54,7 @@ Route::middleware('auth')->group(function () {
             ->middleware('permission:receipts.view,receipts.create,receipts.edit,issues.view,issues.create,inventory.view,reports.view_unit,reports.view_all,items.view')
             ->name('items');
         Route::get('/item-categories', [LookupController::class, 'itemCategories'])
-            ->middleware('permission:items.view,items.create,items.edit')
+            ->middleware('permission:items.view,items.create,items.edit,item_categories.view')
             ->name('item-categories');
         Route::get('/transfer-issues', [LookupController::class, 'transferIssues'])
             ->middleware('permission:receipts.create,receipts.edit')
@@ -122,6 +123,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [ItemController::class, 'store'])->middleware('permission:items.create')->name('store');
         Route::put('/{item}', [ItemController::class, 'update'])->middleware('permission:items.edit')->name('update');
         Route::delete('/{item}', [ItemController::class, 'destroy'])->middleware('permission:items.delete')->name('destroy');
+    });
+
+    Route::prefix('item-categories')->name('item-categories.')->group(function () {
+        Route::post('/', [ItemCategoryController::class, 'store'])->middleware('permission:item_categories.create')->name('store');
+        Route::put('/{itemCategory}', [ItemCategoryController::class, 'update'])->middleware('permission:item_categories.edit')->name('update');
+        Route::delete('/{itemCategory}', [ItemCategoryController::class, 'destroy'])->middleware('permission:item_categories.delete')->name('destroy');
     });
 
     Route::prefix('users')->name('users.')->group(function () {

@@ -42,6 +42,7 @@
                     </div>
                     <div class="wh-field">
                         <span class="wh-label">{{ __('Active Status') }}</span>
+                        <input type="hidden" name="is_active" value="0">
                         <label class="wh-checkbox-label"><input type="checkbox" class="wh-checkbox" name="is_active" value="1" checked> <span>{{ __('Active') }}</span></label>
                     </div>
                 </div>
@@ -177,6 +178,7 @@
                     </div>
                     <div class="wh-field">
                         <span class="wh-label">{{ __('Active Status') }}</span>
+                        <input type="hidden" name="is_active" value="0">
                         <label class="wh-checkbox-label"><input type="checkbox" class="wh-checkbox" name="is_active" value="1"> <span>{{ __('Active') }}</span></label>
                     </div>
                 </div>

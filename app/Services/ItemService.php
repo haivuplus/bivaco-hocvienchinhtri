@@ -30,6 +30,9 @@ class ItemService
                     $query->whereDoesntHave('receiptItems')->whereDoesntHave('issueItems');
                 }
             })
+            ->when(array_key_exists('is_active', $filters) && $filters['is_active'] !== null && $filters['is_active'] !== '', function ($query) use ($filters) {
+                $query->where('is_active', (bool) $filters['is_active']);
+            })
             ->orderBy('code')
             ->paginate(15)
             ->withQueryString();

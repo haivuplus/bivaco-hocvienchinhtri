@@ -280,4 +280,90 @@ test('select2 ajax lookups paginate search results and enforce permissions and u
         ->assertOk()
         ->assertSee('js-select2-ajax')
         ->assertDontSee('HH120');
+
+    // Items page separates Activity (In Use / Declared) and Status (Active / Inactive) cleanly
+    $inactiveItem = Item::where('code', 'HH120')->firstOrFail();
+    $this->actingAs($admin)->put(route('items.update', $inactiveItem), [
+        'code' => $inactiveItem->code,
+        'name' => $inactiveItem->name,
+        'item_category_id' => $catId,
+        'unit_of_measure' => $inactiveItem->unit_of_measure,
+        'min_stock' => '1',
+        'is_active' => '0',
+    ])->assertRedirect(route('items.index'));
+
+    expect($inactiveItem->refresh()->is_active)->toBeFalse();
+
+    $this->actingAs($admin)->get(route('items.index', ['is_active' => '0']))
+        ->assertOk()
+        ->assertSee('HH120')
+        ->assertSee(__('Inactive'))
+        ->assertDontSee('HH001');
+});
+
+test('item categories CRUD supports JSON quick-add, validation, permissions, and safe deletion', function () {
+    $this->seed([
+        PermissionSeeder::class,
+        RoleSeeder::class,
+        WarehouseDemoSeeder::class,
+    ]);
+
+    $admin = User::where('username', 'admin')->firstOrFail();
+
+    $this->actingAs($admin)
+        ->get(route('items.index'))
+        ->assertOk()
+        ->assertSee('item-categories-section')
+        ->assertSee('js-create-category-modal')
+        ->assertSee('js-edit-category-modal');
+
+    // Quick-add AJAX JSON endpoint returns id, name, and Vietnamese ASCII slug
+    $jsonRes = $this->actingAs($admin)
+        ->postJson(route('item-categories.store'), ['name' => 'Vật tư phụ trợ'])
+        ->assertCreated()
+        ->assertJsonPath('error', false)
+        ->assertJsonPath('data.name', 'Vật tư phụ trợ')
+        ->assertJsonPath('data.slug', 'vat-tu-phu-tro');
+
+    $category = ItemCategory::findOrFail((int) $jsonRes->json('data.id'));
+
+    // Duplicate category name is rejected cleanly
+    $this->actingAs($admin)
+        ->postJson(route('item-categories.store'), ['name' => 'Vật tư phụ trợ'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name']);
+
+    // Update category name and slug
+    $this->actingAs($admin)
+        ->put(route('item-categories.update', $category), ['name' => 'Phụ trợ tổng hợp'])
+        ->assertRedirect(route('items.index'));
+
+    expect($category->refresh()->name)->toBe('Phụ trợ tổng hợp')
+        ->and($category->slug)->toBe('phu-tro-tong-hop');
+
+    // Deleting a category that still has items is blocked
+    $usedCategory = ItemCategory::has('items')->firstOrFail();
+    $this->actingAs($admin)
+        ->delete(route('item-categories.destroy', $usedCategory))
+        ->assertSessionHasErrors(['category']);
+
+    expect(ItemCategory::whereKey($usedCategory->id)->exists())->toBeTrue();
+
+    // Deleting an empty category succeeds
+    $this->actingAs($admin)
+        ->delete(route('item-categories.destroy', $category))
+        ->assertRedirect(route('items.index'));
+
+    expect(ItemCategory::whereKey($category->id)->exists())->toBeFalse();
+
+    // Unauthorized role cannot create categories
+    $viewerRole = Role::where('name', 'viewer')->firstOrFail();
+    $viewer = User::factory()->create([
+        'role_id' => $viewerRole->id,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($viewer)
+        ->postJson(route('item-categories.store'), ['name' => 'Unauthorized Cat'])
+        ->assertForbidden();
 });

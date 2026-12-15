@@ -368,7 +368,7 @@
             recalculateReceiptForm($select.closest('.js-receipt-form'));
         }
         if ($select.hasClass('js-issue-unit')) {
-            syncIssueFormCostingAndTransfer($select.closest('.js-issue-form'));
+            syncIssueCostingFromUnit($select.closest('.js-issue-form'), data.costing_method);
         }
     });
 
@@ -770,14 +770,25 @@
         });
     }
 
+    function syncIssueCostingFromUnit($form, explicitCosting) {
+        var $unitSelect = $form.find('.js-issue-unit');
+        var $selectedOpt = $unitSelect.find('option:selected');
+        var select2Costing = ($unitSelect.hasClass('select2-hidden-accessible') && typeof $unitSelect.select2 === 'function')
+            ? (($unitSelect.select2('data')[0] || {}).costing_method || '')
+            : '';
+        var unitCosting = explicitCosting || $selectedOpt.data('costing') || select2Costing || 'fifo';
+
+        if ($selectedOpt.length) {
+            $selectedOpt.attr('data-costing', unitCosting).data('costing', unitCosting);
+        }
+
+        $form.find('.js-issue-costing-method').val(unitCosting);
+        syncIssueFormCostingAndTransfer($form);
+    }
+
     $(document).on('change', '.js-issue-form .js-issue-unit', function () {
         var $form = $(this).closest('.js-issue-form');
-        var unitCosting = $(this).find('option:selected').data('costing') || 'fifo';
-        var $methodSelect = $form.find('.js-issue-costing-method');
-        if ($methodSelect.val() !== 'specific_lot') {
-            $methodSelect.val(unitCosting);
-        }
-        syncIssueFormCostingAndTransfer($form);
+        syncIssueCostingFromUnit($form);
         $form.find('.js-issue-line').each(function () {
             $(this).find('.js-issue-lot-select').val('').trigger('change');
             refreshIssueLineStock($(this));
@@ -1018,6 +1029,54 @@
         openModal($modal, this);
     });
 
+    $(document).on('click', '.js-edit-category', function () {
+        var $btn = $(this);
+        var $modal = $('#js-edit-category-modal');
+        $modal.find('form').attr('action', $btn.data('action'));
+        $modal.find('input[name="name"]').val($btn.data('name'));
+        openModal($modal, this);
+    });
+
+    $(document).on('submit', '.js-quick-category-form', function (e) {
+        e.preventDefault();
+        var $form = $(this);
+        if ($form.data('whSubmitting')) {
+            return;
+        }
+        $form.data('whSubmitting', true);
+
+        var $btn = $form.find('button[type="submit"]').first();
+        $btn.addClass('is-loading').prop('disabled', true);
+
+        $.ajax({
+            url: $form.attr('action'),
+            method: 'POST',
+            headers: {
+                Accept: 'application/json'
+            },
+            data: $form.serialize()
+        }).done(function (res) {
+            if (res && res.data && res.data.id) {
+                setSelect2Option($('#create_item_category'), res.data.id, res.data.name);
+            }
+            $form[0].reset();
+            closeModal($form.closest('.wh-modal'));
+            if (window.toastr) {
+                window.toastr.success((res && res.message) || window.trans('Item category created successfully.'));
+            }
+        }).fail(function (xhr) {
+            var errors = xhr.responseJSON && xhr.responseJSON.errors;
+            var firstFieldError = errors && errors.name && errors.name[0];
+            var msg = firstFieldError || (xhr.responseJSON && xhr.responseJSON.message) || window.trans('Unable to create item category.');
+            if (window.toastr) {
+                window.toastr.error(msg);
+            }
+        }).always(function () {
+            $form.removeData('whSubmitting');
+            $btn.removeClass('is-loading').prop('disabled', false);
+        });
+    });
+
     $(document).on('click', '.js-edit-user', function () {
         var $btn = $(this);
         var $modal = $('#js-edit-user-modal');
@@ -1088,11 +1147,16 @@
         });
 
         $('.js-issue-form').each(function () {
-            syncIssueFormCostingAndTransfer($(this));
-            $(this).find('.js-issue-line').each(function () {
+            var $form = $(this);
+            if (!$form.find('.js-issue-costing-method').val()) {
+                syncIssueCostingFromUnit($form);
+            } else {
+                syncIssueFormCostingAndTransfer($form);
+            }
+            $form.find('.js-issue-line').each(function () {
                 refreshIssueLineStock($(this));
             });
-            triggerIssuePreview($(this));
+            triggerIssuePreview($form);
         });
 
         if (typeof window.Fancybox !== 'undefined') {

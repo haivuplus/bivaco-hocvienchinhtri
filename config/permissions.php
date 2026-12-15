@@ -84,6 +84,16 @@ return [
         ],
     ],
     [
+        'name' => 'item_categories',
+        'description' => 'Item Categories',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View item categories'],
+            ['name' => 'create', 'description' => 'Create item categories'],
+            ['name' => 'edit', 'description' => 'Edit item categories'],
+            ['name' => 'delete', 'description' => 'Delete item categories'],
+        ],
+    ],
+    [
         'name' => 'users',
         'description' => 'Users & Staff',
         'childs' => [

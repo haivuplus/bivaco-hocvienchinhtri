@@ -9,7 +9,7 @@
     <section class="wh-card">
         <h2 class="wh-card__title">{{ __('Current Stock Balance') }}</h2>
 
-        <form method="GET" action="{{ route('inventory.index') }}" class="wh-form-grid">
+        <form method="GET" action="{{ route('inventory.index') }}" class="wh-filter-bar">
             <div class="wh-field">
                 <label for="inv_filter_search">{{ __('Search') }}</label>
                 <input id="inv_filter_search" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Item name, code, warehouse...') }}">
@@ -59,8 +59,7 @@
                 <label for="inv_filter_max_qty">{{ __('Qty To') }}</label>
                 <input id="inv_filter_max_qty" type="text" inputmode="decimal" name="max_qty" data-decimals="3" class="js-numeric-input wh-input-num" value="{{ format_numeric_input($filters['max_qty'] ?? '', 3) }}" placeholder="0">
             </div>
-            <div class="wh-field">
-                <span class="wh-label" aria-hidden="true">&nbsp;</span>
+            <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
         </form>

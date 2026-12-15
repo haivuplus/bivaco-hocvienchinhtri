@@ -28,9 +28,16 @@ class PreviewAllocationRequest extends FormRequest
             'unit_id' => ['required', 'integer', 'exists:units,id'],
             'costing_method' => ['nullable', Rule::enum(CostingMethod::class)],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.item_id' => ['required', 'integer', 'exists:items,id'],
+            'items.*.item_id' => ['required', 'integer', 'distinct', 'exists:items,id'],
             'items.*.qty' => ['required', 'numeric', 'gt:0'],
             'items.*.requested_receipt_item_id' => ['nullable', 'integer', 'exists:stock_receipt_items,id'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'items.*.item_id.distinct' => __('Duplicate items are not allowed in the same issue voucher.'),
         ];
     }
 }

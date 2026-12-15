@@ -11,7 +11,7 @@
             <h2 class="wh-card__title">{{ __('Add New Item') }}</h2>
             <form method="POST" action="{{ route('items.store') }}">
                 @csrf
-                <div class="wh-form-grid">
+                <div class="wh-form-grid wh-form-grid--3">
                     <div class="wh-field">
                         <label for="create_item_code" class="wh-required">{{ __('Item Code') }}</label>
                         <input id="create_item_code" type="text" name="code" value="{{ old('code', $nextCode) }}" autocomplete="off" required>
@@ -56,7 +56,7 @@
     <section class="wh-card">
         <h2 class="wh-card__title">{{ __('Item Catalog') }}</h2>
 
-        <form method="GET" action="{{ route('items.index') }}" class="wh-form-grid">
+        <form method="GET" action="{{ route('items.index') }}" class="wh-filter-bar">
             <div class="wh-field">
                 <label for="item_filter_search">{{ __('Search') }}</label>
                 <input id="item_filter_search" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Item code, name, UOM...') }}">
@@ -83,8 +83,7 @@
                     <option value="no_transactions" @selected(($filters['activity'] ?? '') === 'no_transactions')>{{ __('No transactions yet') }}</option>
                 </select>
             </div>
-            <div class="wh-field">
-                <span class="wh-label" aria-hidden="true">&nbsp;</span>
+            <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
         </form>

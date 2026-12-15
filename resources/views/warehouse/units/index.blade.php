@@ -11,7 +11,7 @@
             <h2 class="wh-card__title">{{ __('Add New Unit / Warehouse') }}</h2>
             <form method="POST" action="{{ route('units.store') }}">
                 @csrf
-                <div class="wh-form-grid">
+                <div class="wh-form-grid wh-form-grid--3">
                     <div class="wh-field">
                         <label for="create_unit_code" class="wh-required">{{ __('Unit Code') }}</label>
                         <input id="create_unit_code" type="text" name="code" value="{{ old('code', $nextCode) }}" autocomplete="off" required>
@@ -55,7 +55,7 @@
     <section class="wh-card">
         <h2 class="wh-card__title">{{ __('Unit / Warehouse List') }}</h2>
 
-        <form method="GET" action="{{ route('units.index') }}" class="wh-form-grid">
+        <form method="GET" action="{{ route('units.index') }}" class="wh-filter-bar">
             <div class="wh-field">
                 <label for="unit_filter_search">{{ __('Search') }}</label>
                 <input id="unit_filter_search" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Code, name, manager...') }}">
@@ -69,8 +69,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="wh-field">
-                <span class="wh-label" aria-hidden="true">&nbsp;</span>
+            <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
         </form>

@@ -43,6 +43,7 @@ class LookupController extends Controller
             'page',
             'active_only',
             'with_uom',
+            'exclude_ids',
         ]));
 
         return response()->json(array_merge(['error' => false], $data));

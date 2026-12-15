@@ -115,3 +115,66 @@ test('issue exceeding stock is blocked and never produces negative inventory', f
     $stock = UnitItemStock::where('unit_id', $unit->id)->where('item_id', $item->id)->firstOrFail();
     expect((float) $stock->on_hand_qty)->toBe(5.0);
 });
+
+test('duplicate items are rejected on goods issue creation, preview, and item lookup exclusion', function () {
+    $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+    $adminRole = Role::where('name', 'system_admin')->firstOrFail();
+    $admin = User::factory()->create(['role_id' => $adminRole->id, 'is_active' => true]);
+
+    $unit = Unit::create(['code' => 'DV06', 'name' => 'Branch 6', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
+    $cat = ItemCategory::create(['name' => 'Office', 'slug' => 'office']);
+    $itemA = Item::create(['code' => 'HH001', 'name' => 'Item A', 'item_category_id' => $cat->id, 'unit_of_measure' => 'Piece', 'min_stock' => 1]);
+    $itemB = Item::create(['code' => 'HH002', 'name' => 'Item B', 'item_category_id' => $cat->id, 'unit_of_measure' => 'Piece', 'min_stock' => 1]);
+
+    app(StockReceiptService::class)->create([
+        'unit_id' => $unit->id,
+        'receipt_date' => '2026-10-01',
+        'reason' => ReceiptReason::SelfPurchase->value,
+        'source_doc_type' => ReceiptSourceType::Invoice->value,
+        'items' => [['item_id' => $itemA->id, 'qty' => 20, 'unit_price' => 10000, 'vat_rate' => 0]],
+    ], [], $admin);
+
+    // Lookup excludes already selected items
+    $lookupRes = $this->actingAs($admin)
+        ->getJson(route('lookups.items', ['active_only' => 1, 'exclude_ids' => [$itemA->id]]))
+        ->assertOk()
+        ->json('results');
+
+    expect(collect($lookupRes)->pluck('id')->all())->toBe([$itemB->id]);
+
+    // StoreStockIssueRequest rejects duplicate item_id
+    $this->actingAs($admin)
+        ->post(route('issues.store'), [
+            'unit_id' => $unit->id,
+            'issue_date' => '2026-10-02',
+            'reason' => IssueReason::InternalUse->value,
+            'items' => [
+                ['item_id' => $itemA->id, 'qty' => 2],
+                ['item_id' => $itemA->id, 'qty' => 3],
+            ],
+        ])
+        ->assertSessionHasErrors('items.1.item_id');
+
+    // PreviewAllocationRequest rejects duplicate item_id
+    $this->actingAs($admin)
+        ->postJson(route('issues.preview-allocation'), [
+            'unit_id' => $unit->id,
+            'items' => [
+                ['item_id' => $itemA->id, 'qty' => 2],
+                ['item_id' => $itemA->id, 'qty' => 3],
+            ],
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('items.1.item_id');
+
+    // Service rejects duplicate item_id directly
+    expect(fn () => app(StockIssueService::class)->create([
+        'unit_id' => $unit->id,
+        'issue_date' => '2026-10-02',
+        'reason' => IssueReason::InternalUse->value,
+        'items' => [
+            ['item_id' => $itemA->id, 'qty' => 2],
+            ['item_id' => $itemA->id, 'qty' => 3],
+        ],
+    ], $admin))->toThrow(ValidationException::class);
+});

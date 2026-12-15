@@ -166,6 +166,7 @@
     "Discrepancy resolution": "Xử lý chênh lệch",
     "Document physical recovery, compensating receipt, or accounting write-off reference...": "Ghi rõ phương án bù trừ phiếu nhập, thu hồi hàng hoặc hạch toán chênh lệch...",
     "Downstream COGS Delta": "Chênh lệch giá vốn đã xuất",
+    "Duplicate items are not allowed in the same issue voucher.": "Không được chọn trùng hàng hóa trên cùng một phiếu xuất kho.",
     "EDIT": "CHỈNH SỬA",
     "Edit": "Sửa",
     "Edit Item": "Chỉnh sửa hàng hóa",

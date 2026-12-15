@@ -9,7 +9,7 @@
     <section class="wh-card">
         <h2 class="wh-card__title">{{ __('User List') }}</h2>
 
-        <form method="GET" action="{{ route('users.index') }}" class="wh-form-grid">
+        <form method="GET" action="{{ route('users.index') }}" class="wh-filter-bar">
             <div class="wh-field">
                 <label for="user_filter_search">{{ __('Search') }}</label>
                 <input id="user_filter_search" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Full name, username...') }}">
@@ -50,8 +50,7 @@
                     <option value="0" @selected(($filters['is_active'] ?? '') === '0')>{{ __('Locked') }}</option>
                 </select>
             </div>
-            <div class="wh-field">
-                <span class="wh-label" aria-hidden="true">&nbsp;</span>
+            <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
         </form>

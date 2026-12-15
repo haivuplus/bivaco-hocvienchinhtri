@@ -20,7 +20,7 @@
                   data-lots-url="{{ route('issues.available-lots') }}">
                 @csrf
 
-                <div class="wh-form-grid">
+                <div class="wh-form-grid wh-form-grid--5">
                     <div class="wh-field">
                         <label for="issue_unit_id" class="wh-required">{{ __('Issuing Unit / Warehouse') }}</label>
                         <select id="issue_unit_id"
@@ -54,6 +54,21 @@
                         </select>
                     </div>
 
+                    <div class="wh-field">
+                        <label for="issue_source_doc_no">{{ __('Physical Document No.') }}</label>
+                        <input id="issue_source_doc_no" type="text" name="source_doc_no" value="{{ old('source_doc_no') }}" placeholder="{{ __('e.g. PXK-040') }}">
+                    </div>
+
+                    <div class="wh-field">
+                        <label for="issue_costing_method">{{ __('Costing Method Override') }}</label>
+                        <select id="issue_costing_method" name="costing_method" class="js-issue-costing-method">
+                            <option value="">{{ __('Use Unit Default Method') }}</option>
+                            @foreach ($costingMethods as $method)
+                                <option value="{{ $method->value }}" @selected(old('costing_method') === $method->value)>{{ $method->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
                     <div class="wh-field js-destination-unit-wrap wh-field--hidden">
                         <label for="issue_destination_unit_id">{{ __('Receiving Unit (if transfer)') }}</label>
                         <select id="issue_destination_unit_id"
@@ -70,21 +85,6 @@
                             @endforeach
                         </select>
                     </div>
-
-                    <div class="wh-field">
-                        <label for="issue_source_doc_no">{{ __('Physical Document No.') }}</label>
-                        <input id="issue_source_doc_no" type="text" name="source_doc_no" value="{{ old('source_doc_no') }}" placeholder="{{ __('e.g. PXK-040') }}">
-                    </div>
-
-                    <div class="wh-field">
-                        <label for="issue_costing_method">{{ __('Costing Method Override') }}</label>
-                        <select id="issue_costing_method" name="costing_method" class="js-issue-costing-method">
-                            <option value="">{{ __('Use Unit Default Method') }}</option>
-                            @foreach ($costingMethods as $method)
-                                <option value="{{ $method->value }}" @selected(old('costing_method') === $method->value)>{{ $method->label() }}</option>
-                            @endforeach
-                        </select>
-                    </div>
                 </div>
 
                 <div class="wh-line-items">
@@ -92,11 +92,11 @@
                         <table class="wh-table">
                             <thead>
                                 <tr>
-                                    <th>{{ __('Item') }}</th>
-                                    <th>{{ __('Current Stock') }}</th>
-                                    <th>{{ __('Issue Qty') }}</th>
-                                    <th class="js-specific-lot-col">{{ __('Specific Receipt Lot') }}</th>
-                                    <th>{{ __('Action') }}</th>
+                                    <th class="wh-col-item">{{ __('Item') }}</th>
+                                    <th class="wh-col-qty wh-table__num">{{ __('Current Stock') }}</th>
+                                    <th class="wh-col-qty wh-table__num">{{ __('Issue Qty') }}</th>
+                                    <th class="wh-col-lot js-specific-lot-col">{{ __('Specific Receipt Lot') }}</th>
+                                    <th class="wh-col-action">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="js-issue-lines-body">
@@ -134,7 +134,7 @@
                                             <option value="">{{ __('Select lot') }}</option>
                                         </select>
                                     </td>
-                                    <td>
+                                    <td class="wh-col-action">
                                         <button type="button" class="wh-btn wh-btn--danger wh-btn--sm js-remove-issue-line" title="{{ __('Remove line') }}" aria-label="{{ __('Remove line') }}">&times;</button>
                                     </td>
                                 </tr>
@@ -151,7 +151,7 @@
                     </div>
                 </div>
 
-                <div class="wh-upload-box js-issue-preview-box wh-field--hidden">
+                <div class="wh-panel js-issue-preview-box wh-field--hidden">
                     <div class="wh-card__head">
                         <h3 class="wh-card__subtitle">{{ __('Live Lot Allocation & Cost Preview (FIFO Multi-Line Split)') }}</h3>
                         <strong>{{ __('Estimated Total COGS') }}: <span class="js-issue-preview-total">{{ format_money(0) }}</span></strong>
@@ -193,7 +193,7 @@
     <section class="wh-card">
         <h2 class="wh-card__title">{{ __('Goods Issue List (Multi-Lot Breakdown)') }}</h2>
 
-        <form method="GET" action="{{ route('issues.index') }}" class="wh-form-grid">
+        <form method="GET" action="{{ route('issues.index') }}" class="wh-filter-bar">
             <div class="wh-field">
                 <label for="issue_filter_search">{{ __('Search') }}</label>
                 <input id="issue_filter_search" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Voucher no, document, item...') }}">
@@ -244,8 +244,7 @@
                 <label for="issue_filter_to_date">{{ __('To Date') }}</label>
                 <input id="issue_filter_to_date" type="date" name="to_date" value="{{ $filters['to_date'] ?? '' }}">
             </div>
-            <div class="wh-field">
-                <span class="wh-label" aria-hidden="true">&nbsp;</span>
+            <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
         </form>

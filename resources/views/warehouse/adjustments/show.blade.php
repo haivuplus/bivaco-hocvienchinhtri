@@ -76,7 +76,7 @@
                 </div>
             @else
                 <div class="wh-grid2">
-                    <form method="POST" action="{{ route('adjustments.approve', $adjustment) }}" class="wh-upload-box">
+                    <form method="POST" action="{{ route('adjustments.approve', $adjustment) }}" class="wh-panel wh-panel--neutral">
                         @csrf
                         <div class="wh-field">
                             <label for="adjustment_approval_note">{{ __('Approval Note (optional)') }}</label>
@@ -87,7 +87,7 @@
                         </div>
                     </form>
 
-                    <form method="POST" action="{{ route('adjustments.reject', $adjustment) }}" class="wh-upload-box">
+                    <form method="POST" action="{{ route('adjustments.reject', $adjustment) }}" class="wh-panel wh-panel--neutral">
                         @csrf
                         <div class="wh-field">
                             <label for="adjustment_rejection_note" class="wh-required">{{ __('Rejection Reason (required)') }}</label>

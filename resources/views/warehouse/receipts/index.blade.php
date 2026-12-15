@@ -16,7 +16,7 @@
     <section class="wh-card">
         <h2 class="wh-card__title">{{ __('Goods Receipt List') }}</h2>
 
-        <form method="GET" action="{{ route('receipts.index') }}" class="wh-form-grid">
+        <form method="GET" action="{{ route('receipts.index') }}" class="wh-filter-bar">
             <div class="wh-field">
                 <label for="receipt_filter_search">{{ __('Search') }}</label>
                 <input id="receipt_filter_search" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Voucher no, item, document...') }}">
@@ -67,8 +67,7 @@
                 <label for="receipt_filter_to_date">{{ __('To Date') }}</label>
                 <input id="receipt_filter_to_date" type="date" name="to_date" value="{{ $filters['to_date'] ?? '' }}">
             </div>
-            <div class="wh-field">
-                <span class="wh-label" aria-hidden="true">&nbsp;</span>
+            <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
         </form>

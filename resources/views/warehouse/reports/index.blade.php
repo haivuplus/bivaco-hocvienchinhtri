@@ -8,7 +8,7 @@
 @section('content')
     <section class="wh-card">
         <h2 class="wh-card__title">{{ __('Report Filters') }}</h2>
-        <form method="GET" action="{{ route('reports.index') }}" class="wh-form-grid">
+        <form method="GET" action="{{ route('reports.index') }}" class="wh-filter-bar">
             <div class="wh-field">
                 <label for="report_from_date">{{ __('From Date') }}</label>
                 <input id="report_from_date" type="date" name="from_date" value="{{ $report['from_date'] }}">
@@ -53,8 +53,7 @@
                 <label for="report_search">{{ __('Search') }}</label>
                 <input id="report_search" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Item, voucher code...') }}">
             </div>
-            <div class="wh-field">
-                <span class="wh-label" aria-hidden="true">&nbsp;</span>
+            <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn">{{ __('Apply Filters') }}</button>
             </div>
         </form>

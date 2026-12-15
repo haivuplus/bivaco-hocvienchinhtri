@@ -23,7 +23,7 @@
         @method('PUT')
     @endif
 
-    <div class="wh-form-grid">
+    <div class="wh-form-grid wh-form-grid--5">
         <div class="wh-field">
             <label for="receipt_unit_id" class="wh-required">{{ __('Unit / Receiving Warehouse') }}</label>
             <select id="receipt_unit_id"
@@ -101,14 +101,14 @@
             <table class="wh-table">
                 <thead>
                     <tr>
-                        <th>{{ __('Item') }}</th>
-                        <th>{{ __('UOM') }}</th>
-                        <th>{{ __('Quantity') }}</th>
-                        <th>{{ __('Unit Price (excl. VAT)') }}</th>
-                        <th>{{ __('VAT (%)') }}</th>
-                        <th class="wh-table__num">{{ __('Subtotal (excl. VAT)') }}</th>
-                        <th class="wh-table__num">{{ __('Total (incl. VAT)') }}</th>
-                        <th>{{ __('Action') }}</th>
+                        <th class="wh-col-item">{{ __('Item') }}</th>
+                        <th class="wh-col-uom">{{ __('UOM') }}</th>
+                        <th class="wh-col-qty wh-table__num">{{ __('Quantity') }}</th>
+                        <th class="wh-col-price wh-table__num">{{ __('Unit Price (excl. VAT)') }}</th>
+                        <th class="wh-col-pct wh-table__num">{{ __('VAT (%)') }}</th>
+                        <th class="wh-col-money wh-table__num">{{ __('Subtotal (excl. VAT)') }}</th>
+                        <th class="wh-col-money wh-table__num">{{ __('Total (incl. VAT)') }}</th>
+                        <th class="wh-col-action">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody class="js-receipt-lines-body">
@@ -147,7 +147,7 @@
                             </td>
                             <td class="wh-table__num"><span class="js-line-subtotal">0</span></td>
                             <td class="wh-table__num"><strong class="js-line-total">0</strong></td>
-                            <td>
+                            <td class="wh-col-action">
                                 <button type="button" class="wh-btn wh-btn--danger wh-btn--sm js-remove-receipt-line" title="{{ __('Remove line') }}" aria-label="{{ __('Remove line') }}">&times;</button>
                             </td>
                         </tr>

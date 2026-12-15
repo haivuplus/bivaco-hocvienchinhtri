@@ -192,6 +192,7 @@
             }
 
             var isLotSelect = Boolean(Number($select.data('lot-select')));
+            var isIssueItemSelect = $select.hasClass('js-issue-item-select');
             var allowClear = Boolean($select.data('allow-clear')) && !$select.prop('required');
             var placeholder = $select.data('placeholder') || window.trans('Select an option');
             var $modalDialog = $select.closest('.wh-modal__dialog');
@@ -219,7 +220,7 @@
                     url: url,
                     dataType: 'json',
                     delay: 250,
-                    cache: true,
+                    cache: !isIssueItemSelect,
                     data: function (params) {
                         var query = {
                             q: params.term || '',
@@ -230,6 +231,19 @@
                             query.unit_id = $select.closest('.js-issue-form').find('.js-issue-unit').val() || '';
                             query.item_id = $select.closest('.js-issue-line').find('.js-issue-item-select').val() || '';
                             return query;
+                        }
+
+                        if (isIssueItemSelect) {
+                            var excludeIds = [];
+                            $select.closest('.js-issue-form').find('.js-issue-item-select').not($select).each(function () {
+                                var selectedVal = $(this).val();
+                                if (selectedVal) {
+                                    excludeIds.push(selectedVal);
+                                }
+                            });
+                            if (excludeIds.length) {
+                                query.exclude_ids = excludeIds;
+                            }
                         }
 
                         if ($select.data('scope')) {
@@ -663,7 +677,12 @@
         var itemId = $row.find('.js-issue-item-select').val();
         var lotsUrl = $form.data('lots-url');
 
-        if (!unitId || !itemId || !lotsUrl) {
+        if (!itemId) {
+            $row.find('.js-issue-on-hand').val('0');
+            return;
+        }
+
+        if (!unitId || !lotsUrl) {
             return;
         }
 
@@ -773,10 +792,35 @@
     });
 
     $(document).on('change', '.js-issue-form .js-issue-item-select', function () {
-        var $row = $(this).closest('.js-issue-line');
+        var $select = $(this);
+        var $row = $select.closest('.js-issue-line');
+        var $form = $row.closest('.js-issue-form');
+        var itemId = $select.val();
+
+        if (itemId) {
+            var hasDuplicate = false;
+            $form.find('.js-issue-item-select').not($select).each(function () {
+                if (String($(this).val()) === String(itemId)) {
+                    hasDuplicate = true;
+                    return false;
+                }
+            });
+
+            if (hasDuplicate) {
+                $select.empty().append('<option value=""></option>').val('').trigger('change.select2');
+                $row.find('.js-issue-on-hand').val('0');
+                $row.find('.js-issue-lot-select').val('').trigger('change');
+                if (window.toastr) {
+                    window.toastr.warning(window.trans('Duplicate items are not allowed in the same issue voucher.'));
+                }
+                triggerIssuePreview($form);
+                return;
+            }
+        }
+
         $row.find('.js-issue-lot-select').val('').trigger('change');
         refreshIssueLineStock($row);
-        triggerIssuePreview($row.closest('.js-issue-form'));
+        triggerIssuePreview($form);
     });
 
     $(document).on('input', '.js-issue-form .js-issue-qty', function () {
@@ -800,7 +844,7 @@
         var $clone = cloneRowWithSelect2($firstRow);
         $clone.find('.js-issue-qty').val('1');
         $clone.find('.js-issue-on-hand').val('0');
-        $clone.find('.js-issue-item-select').prop('selectedIndex', 0);
+        $clone.find('.js-issue-item-select').empty().append('<option value=""></option>').val('');
         $clone.find('.js-issue-lot-select').val('');
         $tbody.append($clone);
         initSelect2Ajax($clone);

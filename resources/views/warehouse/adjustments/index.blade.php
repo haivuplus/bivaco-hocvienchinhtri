@@ -8,7 +8,7 @@
 @section('content')
     <section class="wh-card">
         <h2 class="wh-card__title">{{ __('Filter Controls') }}</h2>
-        <form method="GET" action="{{ route('adjustments.index') }}" class="wh-form-grid">
+        <form method="GET" action="{{ route('adjustments.index') }}" class="wh-filter-bar">
             <div class="wh-field">
                 <label for="adj_filter_search">{{ __('Search') }}</label>
                 <input id="adj_filter_search" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Adjustment code, receipt code, reason...') }}">
@@ -46,8 +46,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="wh-field">
-                <span class="wh-label" aria-hidden="true">&nbsp;</span>
+            <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
         </form>

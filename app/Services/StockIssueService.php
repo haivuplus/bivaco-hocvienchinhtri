@@ -191,7 +191,14 @@ class StockIssueService
             $method = $this->resolveCostingMethod($unit, $data['costing_method'] ?? null);
 
             $sortedLines = collect($data['items'])->sortBy('item_id')->values()->all();
-            $itemIds = collect($sortedLines)->pluck('item_id')->unique()->values()->all();
+            $rawItemIds = collect($sortedLines)->pluck('item_id')->map(fn ($id) => (int) $id);
+            if ($rawItemIds->count() !== $rawItemIds->unique()->count()) {
+                throw ValidationException::withMessages([
+                    'items' => __('Duplicate items are not allowed in the same issue voucher.'),
+                ]);
+            }
+
+            $itemIds = $rawItemIds->unique()->values()->all();
             $itemsById = Item::query()->whereIn('id', $itemIds)->get()->keyBy('id');
 
             $code = $this->codeGenerator->next('stock_issues', 'PX');

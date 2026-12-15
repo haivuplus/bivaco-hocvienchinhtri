@@ -87,10 +87,16 @@ class LookupService
         $page = max(1, (int) ($params['page'] ?? 1));
         $activeOnly = filter_var($params['active_only'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $withUom = filter_var($params['with_uom'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $excludeIds = collect((array) ($params['exclude_ids'] ?? []))
+            ->filter(fn ($id) => is_numeric($id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
 
         $paginator = Item::query()
             ->select(['id', 'code', 'name', 'unit_of_measure', 'is_active'])
             ->when($activeOnly, fn ($q) => $q->active())
+            ->when($excludeIds->isNotEmpty(), fn ($q) => $q->whereNotIn('id', $excludeIds->all()))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('code', 'like', "%{$search}%")

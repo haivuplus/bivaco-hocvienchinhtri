@@ -34,9 +34,16 @@ class StoreStockIssueRequest extends FormRequest
             'costing_method' => ['nullable', Rule::enum(CostingMethod::class)],
             'note' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.item_id' => ['required', 'integer', 'exists:items,id'],
+            'items.*.item_id' => ['required', 'integer', 'distinct', 'exists:items,id'],
             'items.*.qty' => ['required', 'numeric', 'gt:0'],
             'items.*.requested_receipt_item_id' => ['nullable', 'integer', 'exists:stock_receipt_items,id'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'items.*.item_id.distinct' => __('Duplicate items are not allowed in the same issue voucher.'),
         ];
     }
 }

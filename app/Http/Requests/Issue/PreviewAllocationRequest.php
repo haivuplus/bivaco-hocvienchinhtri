@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Requests\Issue;
+
+use App\Enums\CostingMethod;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class PreviewAllocationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return has_permission(['issues.create', 'issues.view']);
+    }
+
+    public function rules(): array
+    {
+        return [
+            'unit_id' => ['required', 'integer', 'exists:units,id'],
+            'costing_method' => ['nullable', Rule::enum(CostingMethod::class)],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.item_id' => ['required', 'integer', 'exists:items,id'],
+            'items.*.qty' => ['required', 'numeric', 'gt:0'],
+            'items.*.requested_receipt_item_id' => ['nullable', 'integer', 'exists:stock_receipt_items,id'],
+        ];
+    }
+}

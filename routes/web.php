@@ -1,21 +1,21 @@
 <?php
 
-use Illuminate\Support\Facades\Artisan;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InventoryDiscrepancyController;
+use App\Http\Controllers\ItemController;
+use App\Http\Controllers\ReceiptAdjustmentController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\StockIssueController;
+use App\Http\Controllers\StockReceiptController;
+use App\Http\Controllers\UnitController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
-// Artisan::call('storage:link');
-// Artisan::call('optimize:clear');
-
-
-
-Route::get('/', function () {
-    return "Hello world!";
-});
-
-
-
-Route::get('/lang-js/{locale}', function ($locale) {
+Route::get('/lang-js/{locale}', function (string $locale) {
     $path = resource_path("lang/{$locale}.json");
 
     if (! File::exists($path)) {
@@ -26,5 +26,98 @@ Route::get('/lang-js/{locale}', function ($locale) {
 
     return response("window.i18n = {$json};", 200)
         ->header('Content-Type', 'application/javascript')
-        ->header('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+        ->header('Cache-Control', 'public, max-age=3600');
+})->name('lang.js');
+
+Route::get('/locale/{locale}', [AuthController::class, 'switchLocale'])->name('locale.switch');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/profile/password', [AuthController::class, 'changePassword'])->name('profile.password');
+
+    Route::get('/', [DashboardController::class, 'index'])
+        ->middleware('permission:dashboard.view')
+        ->name('dashboard.index');
+
+    Route::prefix('receipts')->name('receipts.')->group(function () {
+        Route::get('/', [StockReceiptController::class, 'index'])->middleware('permission:receipts.view')->name('index');
+        Route::post('/', [StockReceiptController::class, 'store'])->middleware('permission:receipts.create')->name('store');
+        Route::get('/lookup-issue/{issue}', [StockReceiptController::class, 'lookupSourceIssue'])->middleware('permission:receipts.create,receipts.edit')->name('lookup-issue');
+        Route::get('/{receipt}', [StockReceiptController::class, 'show'])->middleware('permission:receipts.view')->name('show');
+        Route::get('/{receipt}/edit', [StockReceiptController::class, 'edit'])->middleware('permission:receipts.edit')->name('edit');
+        Route::put('/{receipt}', [StockReceiptController::class, 'update'])->middleware('permission:receipts.edit')->name('update');
+        Route::post('/{receipt}/cancel', [StockReceiptController::class, 'cancel'])->middleware('permission:receipts.cancel')->name('cancel');
+        Route::post('/{receipt}/attachments', [StockReceiptController::class, 'uploadAttachments'])->middleware('permission:receipts.upload_attachment')->name('attachments.store');
+        Route::delete('/{receipt}/attachments/{attachment}', [StockReceiptController::class, 'deleteAttachment'])->middleware('permission:receipts.upload_attachment,receipts.edit')->name('attachments.destroy');
+        Route::get('/{receipt}/attachments/{attachment}', [StockReceiptController::class, 'showAttachment'])->middleware('permission:receipts.view')->name('attachments.show');
+    });
+
+    Route::prefix('issues')->name('issues.')->group(function () {
+        Route::get('/', [StockIssueController::class, 'index'])->middleware('permission:issues.view')->name('index');
+        Route::post('/', [StockIssueController::class, 'store'])->middleware('permission:issues.create')->name('store');
+        Route::post('/preview-allocation', [StockIssueController::class, 'previewAllocation'])->middleware('permission:issues.create,issues.view')->name('preview-allocation');
+        Route::get('/available-lots', [StockIssueController::class, 'availableLots'])->middleware('permission:issues.create,issues.view')->name('available-lots');
+        Route::get('/{issue}', [StockIssueController::class, 'show'])->middleware('permission:issues.view')->name('show');
+        Route::post('/{issue}/cancel', [StockIssueController::class, 'cancel'])->middleware('permission:issues.cancel')->name('cancel');
+    });
+
+    Route::prefix('adjustments')->name('adjustments.')->group(function () {
+        Route::get('/', [ReceiptAdjustmentController::class, 'index'])->middleware('permission:adjustments.view,discrepancies.view')->name('index');
+        Route::get('/{adjustment}', [ReceiptAdjustmentController::class, 'show'])->middleware('permission:adjustments.view')->name('show');
+        Route::post('/{adjustment}/approve', [ReceiptAdjustmentController::class, 'approve'])->middleware('permission:adjustments.approve')->name('approve');
+        Route::post('/{adjustment}/reject', [ReceiptAdjustmentController::class, 'reject'])->middleware('permission:adjustments.approve')->name('reject');
+    });
+
+    Route::prefix('receipts/{receipt}/adjustments')->name('receipts.adjustments.')->group(function () {
+        Route::get('/create', [ReceiptAdjustmentController::class, 'create'])->middleware('permission:adjustments.create')->name('create');
+        Route::post('/preview', [ReceiptAdjustmentController::class, 'preview'])->middleware('permission:adjustments.create')->name('preview');
+        Route::post('/', [ReceiptAdjustmentController::class, 'store'])->middleware('permission:adjustments.create')->name('store');
+    });
+
+    Route::prefix('discrepancies')->name('discrepancies.')->group(function () {
+        Route::get('/{discrepancy}', [InventoryDiscrepancyController::class, 'show'])->middleware('permission:discrepancies.view')->name('show');
+        Route::post('/{discrepancy}/resolve', [InventoryDiscrepancyController::class, 'resolve'])->middleware('permission:discrepancies.resolve')->name('resolve');
+    });
+
+    Route::prefix('inventory')->name('inventory.')->group(function () {
+        Route::get('/', [InventoryController::class, 'index'])->middleware('permission:inventory.view')->name('index');
+        Route::get('/{unit}/{item}/lots', [InventoryController::class, 'lots'])->middleware('permission:inventory.view')->name('lots');
+    });
+
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', [ReportController::class, 'index'])->middleware('permission:reports.view_unit,reports.view_all')->name('index');
+        Route::get('/export', [ReportController::class, 'exportCsv'])->middleware('permission:reports.export')->name('export');
+    });
+
+    Route::prefix('units')->name('units.')->group(function () {
+        Route::get('/', [UnitController::class, 'index'])->middleware('permission:units.view')->name('index');
+        Route::post('/', [UnitController::class, 'store'])->middleware('permission:units.create')->name('store');
+        Route::put('/{unit}', [UnitController::class, 'update'])->middleware('permission:units.edit')->name('update');
+        Route::delete('/{unit}', [UnitController::class, 'destroy'])->middleware('permission:units.delete')->name('destroy');
+    });
+
+    Route::prefix('items')->name('items.')->group(function () {
+        Route::get('/', [ItemController::class, 'index'])->middleware('permission:items.view')->name('index');
+        Route::post('/', [ItemController::class, 'store'])->middleware('permission:items.create')->name('store');
+        Route::put('/{item}', [ItemController::class, 'update'])->middleware('permission:items.edit')->name('update');
+        Route::delete('/{item}', [ItemController::class, 'destroy'])->middleware('permission:items.delete')->name('destroy');
+    });
+
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserController::class, 'index'])->middleware('permission:users.view')->name('index');
+        Route::post('/', [UserController::class, 'store'])->middleware('permission:users.create')->name('store');
+        Route::put('/{user}', [UserController::class, 'update'])->middleware('permission:users.edit')->name('update');
+        Route::post('/{user}/toggle-status', [UserController::class, 'toggleStatus'])->middleware('permission:users.edit')->name('toggle-status');
+        Route::delete('/{user}', [UserController::class, 'destroy'])->middleware('permission:users.delete')->name('destroy');
+    });
+
+    Route::prefix('roles')->name('roles.')->group(function () {
+        Route::get('/', [RoleController::class, 'index'])->middleware('permission:roles.view')->name('index');
+        Route::post('/matrix', [RoleController::class, 'updateMatrix'])->middleware('permission:roles.edit')->name('matrix.update');
+    });
 });

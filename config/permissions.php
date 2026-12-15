@@ -1,40 +1,107 @@
 <?php
 
 return [
-    /**
-     * Cấu trúc name => name parent '.' name child
-     * Ví dụ: ['name' => 'post', 'childs' => ['view', 'create', '...']]
-     * post.view; post.create; ...
-     * Chú ý: Điền mới xong phải chạy lại PermissionSeeder:
-     * php artisan db:seed --class=PermissionSeeder --force
-     */
     [
-        'name'        => 'users',
-        'description' => 'Quản trị viên & Nhân sự',
-        'childs'      => [
-            ['name' => 'view', 'description' => 'Xem'],
-            ['name' => 'create', 'description' => 'Thêm mới'],
-            ['name' => 'edit', 'description' => 'Chỉnh sửa'],
-            ['name' => 'delete', 'description' => 'Xóa'],
-            ['name' => 'view.department', 'description' => 'Xem theo phòng ban'],
-            ['name' => 'view.branch', 'description' => 'Xem theo chi nhánh'],
-            ['name' => 'create.department', 'description' => 'Thêm mới theo phòng ban'],
-            ['name' => 'create.branch', 'description' => 'Thêm mới theo chi nhánh'],
-            ['name' => 'edit.department', 'description' => 'Chỉnh sửa theo phòng ban'],
-            ['name' => 'edit.branch', 'description' => 'Chỉnh sửa theo chi nhánh'],
-            ['name' => 'delete.department', 'description' => 'Xóa theo phòng ban'],
-            ['name' => 'delete.branch', 'description' => 'Xóa theo chi nhánh'],
-            ['name' => 'renew', 'description' => 'Gia hạn tài khoản'],
+        'name' => 'dashboard',
+        'description' => 'Dashboard',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View dashboard'],
         ],
     ],
     [
-        'name'        => 'roles',
-        'description' => 'Vai trò & Phân quyền',
-        'childs'      => [
-            ['name' => 'view', 'description' => 'Xem'],
-            ['name' => 'create', 'description' => 'Thêm mới'],
-            ['name' => 'edit', 'description' => 'Chỉnh sửa'],
-            ['name' => 'delete', 'description' => 'Xóa'],
+        'name' => 'receipts',
+        'description' => 'Goods Receipts',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View receipts'],
+            ['name' => 'create', 'description' => 'Create receipts'],
+            ['name' => 'edit', 'description' => 'Edit unissued receipts'],
+            ['name' => 'cancel', 'description' => 'Cancel unissued receipts'],
+            ['name' => 'upload_attachment', 'description' => 'Upload receipt documents'],
+            ['name' => 'print', 'description' => 'Print receipts'],
+        ],
+    ],
+    [
+        'name' => 'issues',
+        'description' => 'Goods Issues',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View issues'],
+            ['name' => 'create', 'description' => 'Create issues'],
+            ['name' => 'cancel', 'description' => 'Cancel issues'],
+            ['name' => 'print', 'description' => 'Print issues'],
+        ],
+    ],
+    [
+        'name' => 'adjustments',
+        'description' => 'Receipt Adjustments',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View receipt adjustments'],
+            ['name' => 'create', 'description' => 'Create adjustment requests'],
+            ['name' => 'approve', 'description' => 'Approve or reject adjustments'],
+        ],
+    ],
+    [
+        'name' => 'discrepancies',
+        'description' => 'Inventory Discrepancies',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View discrepancies'],
+            ['name' => 'resolve', 'description' => 'Resolve discrepancies'],
+        ],
+    ],
+    [
+        'name' => 'inventory',
+        'description' => 'Inventory Balance',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View inventory'],
+        ],
+    ],
+    [
+        'name' => 'reports',
+        'description' => 'Warehouse Reports',
+        'childs' => [
+            ['name' => 'view_unit', 'description' => 'View own unit reports'],
+            ['name' => 'view_all', 'description' => 'View consolidated all-unit reports'],
+            ['name' => 'export', 'description' => 'Print and export reports'],
+        ],
+    ],
+    [
+        'name' => 'units',
+        'description' => 'Units & Warehouses',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View units'],
+            ['name' => 'create', 'description' => 'Create units'],
+            ['name' => 'edit', 'description' => 'Edit units'],
+            ['name' => 'delete', 'description' => 'Delete units'],
+        ],
+    ],
+    [
+        'name' => 'items',
+        'description' => 'Catalog Items',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View items'],
+            ['name' => 'create', 'description' => 'Create items'],
+            ['name' => 'edit', 'description' => 'Edit items'],
+            ['name' => 'delete', 'description' => 'Delete items'],
+        ],
+    ],
+    [
+        'name' => 'users',
+        'description' => 'Users & Staff',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View users'],
+            ['name' => 'create', 'description' => 'Create users'],
+            ['name' => 'edit', 'description' => 'Edit users'],
+            ['name' => 'delete', 'description' => 'Delete users'],
+            ['name' => 'renew', 'description' => 'Renew account validity'],
+        ],
+    ],
+    [
+        'name' => 'roles',
+        'description' => 'Roles & Permissions',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View permission matrix'],
+            ['name' => 'create', 'description' => 'Create roles'],
+            ['name' => 'edit', 'description' => 'Update role permissions'],
+            ['name' => 'delete', 'description' => 'Delete roles'],
         ],
     ],
 ];

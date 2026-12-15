@@ -9,7 +9,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined">
-    <link rel="stylesheet" href="{{ asset('assets/css/error-page.css') }}?v={{ filemtime(public_path('assets/css/error-page.css')) }}">
+    @if (file_exists(public_path('assets/css/error-page.css')))
+        <link rel="stylesheet" href="{{ asset('assets/css/error-page.css') }}?v={{ filemtime(public_path('assets/css/error-page.css')) }}">
+    @else
+        <link rel="stylesheet" href="{{ asset('assets/css/warehouse.css') }}?v={{ file_exists(public_path('assets/css/warehouse.css')) ? filemtime(public_path('assets/css/warehouse.css')) : '1' }}">
+    @endif
 </head>
 
 <body class="err-body">

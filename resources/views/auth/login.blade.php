@@ -4,52 +4,66 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>{{ __('Sign In') }} | {{ __('Warehouse Management') }}</title>
+    <title>{{ __('Sign In') }} | {{ __('Equipment Management System') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/css/warehouse.css') }}?v={{ file_exists(public_path('assets/css/warehouse.css')) ? filemtime(public_path('assets/css/warehouse.css')) : '1' }}">
 </head>
 <body class="wh-auth-body">
-    <div class="wh-auth-card">
-        <div class="wh-auth-brand">
-            <div class="wh-auth-brand__mark">HD</div>
-            <div>
-                <h1 class="wh-auth-card__title">{{ __('Warehouse Management') }}</h1>
-                <p class="wh-auth-card__sub">{{ __('In – Out – Inventory – Document Control') }}</p>
-            </div>
-        </div>
+    <main class="wh-auth-stage">
+        <header class="wh-auth-header">
+            <h1 class="wh-auth-header__title">{{ __('Equipment Management System') }}</h1>
+        </header>
 
-        @if (session('error'))
-            <div class="wh-notice wh-notice--danger">{{ session('error') }}</div>
-        @endif
+        <section class="wh-auth-card" aria-labelledby="wh-auth-org-title">
+            <h2 class="wh-auth-card__heading" id="wh-auth-org-title">{{ __('Academy of Public Administration') }}</h2>
 
-        @if ($errors->any())
-            <div class="wh-notice wh-notice--danger">
-                @foreach ($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
-            </div>
-        @endif
+            @if (session('error'))
+                <div class="wh-auth-notice wh-auth-notice--danger" role="alert">{{ session('error') }}</div>
+            @endif
 
-        <form method="POST" action="{{ route('login.submit') }}">
-            @csrf
-            <div class="wh-field">
-                <label for="login">{{ __('Username or Email') }}</label>
-                <input id="login" type="text" name="login" value="{{ old('login') }}" required autofocus autocomplete="username" placeholder="admin">
-            </div>
-            <div class="wh-field">
-                <label for="password">{{ __('Password') }}</label>
-                <input id="password" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
-            </div>
-            <div class="wh-field">
-                <label class="wh-checkbox-label">
-                    <input type="checkbox" class="wh-checkbox" name="remember" value="1">
-                    <span>{{ __('Remember me') }}</span>
-                </label>
-            </div>
-            <button type="submit" class="wh-btn wh-auth-card__submit">{{ __('Sign In') }}</button>
-        </form>
-    </div>
+            @if ($errors->any())
+                <div class="wh-auth-notice wh-auth-notice--danger" role="alert">
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
+            <form class="wh-auth-form" method="POST" action="{{ route('login.submit') }}">
+                @csrf
+                <div class="wh-auth-field">
+                    <label class="wh-sr-only" for="login">{{ __('Username or Email') }}</label>
+                    <input
+                        class="wh-auth-input"
+                        id="login"
+                        type="text"
+                        name="login"
+                        value="{{ old('login') }}"
+                        required
+                        autofocus
+                        autocomplete="username"
+                        placeholder="{{ __('Username or Email') }}"
+                    >
+                </div>
+
+                <div class="wh-auth-field">
+                    <label class="wh-sr-only" for="password">{{ __('Password') }}</label>
+                    <input
+                        class="wh-auth-input"
+                        id="password"
+                        type="password"
+                        name="password"
+                        required
+                        autocomplete="current-password"
+                        placeholder="{{ __('Password') }}"
+                    >
+                </div>
+
+                <button type="submit" class="wh-auth-submit">{{ __('Sign In') }}</button>
+            </form>
+        </section>
+    </main>
 </body>
 </html>

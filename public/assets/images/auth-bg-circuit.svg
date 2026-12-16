@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <radialGradient id="glowSky" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="traceSky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="traceSkyRight" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="panelTint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle translucent geometric tech blocks on left -->
+  <path d="M-20 40 L185 40 L215 170 L-20 220 Z" fill="url(#panelTint)"/>
+  <path d="M40 500 L220 480 L250 640 L40 660 Z" fill="url(#panelTint)" opacity="0.6"/>
+  <path d="M1230 120 L1460 90 L1460 300 L1210 270 Z" fill="url(#panelTint)" opacity="0.55"/>
+
+  <!-- Top-left concentric target ring & node -->
+  <g transform="translate(310 92)">
+    <circle cx="0" cy="0" r="34" stroke="#bae6fd" stroke-opacity="0.38" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="24" stroke="#7dd3fc" stroke-opacity="0.25" stroke-width="1"/>
+    <circle cx="0" cy="0" r="14" fill="url(#glowSky)" opacity="0.72"/>
+    <circle cx="0" cy="0" r="4.5" fill="#e0f2fe" fill-opacity="0.92"/>
+  </g>
+
+  <!-- Left-upper angular circuit traces -->
+  <g stroke="url(#traceSky)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-10 24 L52 24 L112 240 L-10 278"/>
+    <path d="M22 0 L68 175 L178 148"/>
+    <path d="M-10 315 L145 274 L170 365 L120 410"/>
+    <path d="M180 0 L220 92 L276 92"/>
+    <path d="M344 92 L430 92 L460 124"/>
+  </g>
+
+  <!-- Left-middle & bottom circuit traces with bright glowing node -->
+  <g stroke="#7dd3fc" stroke-opacity="0.36" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-10 568 L138 552 L162 678 L-10 704"/>
+    <path d="M-10 595 L112 582 L134 692"/>
+    <path d="M138 552 L226 544"/>
+    <path d="M-10 742 L182 722 L212 815 L-10 842"/>
+  </g>
+
+  <!-- Glowing sky-blue node on lower-left circuit -->
+  <g transform="translate(134 692)">
+    <circle cx="0" cy="0" r="22" fill="url(#glowSky)"/>
+    <circle cx="0" cy="0" r="5.5" fill="#f0f9ff"/>
+  </g>
+
+  <!-- Secondary small circuit nodes on left -->
+  <circle cx="178" cy="148" r="3" fill="#bae6fd" fill-opacity="0.6"/>
+  <circle cx="460" cy="124" r="2.8" fill="#bae6fd" fill-opacity="0.48"/>
+  <circle cx="226" cy="544" r="3" fill="#e0f2fe" fill-opacity="0.55"/>
+  <rect x="46" y="70" width="28" height="28" rx="3" stroke="#bae6fd" stroke-opacity="0.26" stroke-width="1.2" transform="rotate(-14 60 84)"/>
+
+  <!-- Right-side subtle mirrored tech circuit traces -->
+  <g stroke="url(#traceSkyRight)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1450 110 L1320 132 L1280 260 L1450 288"/>
+    <path d="M1450 420 L1345 435 L1315 545 L1450 568"/>
+    <path d="M1345 435 L1255 446"/>
+    <path d="M1450 725 L1290 746 L1242 848 L1450 865"/>
+  </g>
+  <g transform="translate(1280 260)">
+    <circle cx="0" cy="0" r="18" stroke="#bae6fd" stroke-opacity="0.26" stroke-width="1.2"/>
+    <circle cx="0" cy="0" r="3.5" fill="#e0f2fe" fill-opacity="0.55"/>
+  </g>
+  <g transform="translate(1255 446)">
+    <circle cx="0" cy="0" r="15" fill="url(#glowSky)" opacity="0.5"/>
+    <circle cx="0" cy="0" r="3.5" fill="#f0f9ff" fill-opacity="0.7"/>
+  </g>
+</svg>

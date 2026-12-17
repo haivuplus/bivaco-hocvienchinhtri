@@ -3,80 +3,69 @@
 namespace App\Http\Controllers;
 
 use App\Services\InventoryReportService;
-use App\Services\LookupService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
     public function __construct(
         private InventoryReportService $reportService,
-        private LookupService $lookupService,
     ) {}
 
     public function index(Request $request): View
     {
         $user = $request->user();
-        $canViewAllUnits = has_permission('reports.view_all') && can_access_all_units();
+        $filters = $request->only([
+            'tab',
+            'period_type',
+            'year',
+            'quarter',
+            'month',
+            'from_date',
+            'to_date',
+            'department_id',
+            'unit_id',
+            'item_id',
+        ]);
 
-        $filters = $request->only(['from_date', 'to_date', 'unit_id', 'item_id', 'search']);
-        if (! $canViewAllUnits && $user->unit_id !== null) {
-            $filters['unit_id'] = $user->unit_id;
-        }
+        $report = $this->reportService->buildStatutoryReport($filters, $user);
 
-        $report = $this->reportService->buildReports($filters, $user);
-        $units = $this->lookupService->selectedUnits($user, $filters['unit_id'] ?? null);
-        $items = $this->lookupService->selectedItems(! empty($filters['item_id']) ? [$filters['item_id']] : []);
-
-        return view('warehouse.reports.index', compact('report', 'filters', 'units', 'items', 'canViewAllUnits'));
+        return view('warehouse.reports.index', compact('report', 'filters'));
     }
 
-    public function exportCsv(Request $request): StreamedResponse
+    public function exportCsv(Request $request): Response
     {
         $user = $request->user();
-        $canViewAllUnits = has_permission('reports.view_all') && can_access_all_units();
+        $filters = $request->only([
+            'tab',
+            'period_type',
+            'year',
+            'quarter',
+            'month',
+            'from_date',
+            'to_date',
+            'department_id',
+            'unit_id',
+            'item_id',
+        ]);
 
-        $filters = $request->only(['from_date', 'to_date', 'unit_id', 'item_id', 'search']);
-        if (! $canViewAllUnits && $user->unit_id !== null) {
-            $filters['unit_id'] = $user->unit_id;
-        }
+        $report = $this->reportService->buildStatutoryReport($filters, $user, true);
 
-        $report = $this->reportService->buildReports($filters, $user);
-        $filename = 'warehouse-in-out-stock-'.$report['from_date'].'-to-'.$report['to_date'].'.csv';
+        $prefix = match ($report['active_tab']) {
+            'so_kho' => 'so-kho',
+            'the_kho' => 'the-kho-s12-dn',
+            'tong_hop' => 'tong-hop-tri-gia-luan-chuyen',
+            default => 'bao-cao-luan-chuyen-bieu-09',
+        };
+        $filename = "{$prefix}-{$report['from_date']}-to-{$report['to_date']}.xls";
 
-        return response()->streamDownload(function () use ($report) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, [
-                __('Unit'),
-                __('Item'),
-                __('UOM'),
-                __('Opening Qty'),
-                __('Receipt Qty'),
-                __('Issue Qty'),
-                __('Adjustment Qty'),
-                __('Closing Qty'),
-                __('Closing Value'),
-            ]);
+        $html = view('warehouse.reports.export-excel', compact('report'))->render();
 
-            foreach ($report['in_out_rows'] as $row) {
-                fputcsv($out, [
-                    $row->unit_name,
-                    $row->item_name,
-                    $row->unit_of_measure,
-                    (float) $row->opening_qty,
-                    (float) $row->in_qty,
-                    (float) $row->out_qty,
-                    (float) $row->adj_qty,
-                    (float) $row->closing_qty,
-                    (float) $row->closing_value,
-                ]);
-            }
-
-            fclose($out);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+        return response($html, 200, [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'max-age=0',
         ]);
     }
 }

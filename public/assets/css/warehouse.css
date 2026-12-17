@@ -1701,7 +1701,363 @@ a.wh-pager__link:hover {
   }
 }
 
+/* Soft secondary CTA button (Excel export) */
+.wh-btn--soft {
+  background: #e8f0fe;
+  color: #1d4ed8;
+  border-color: #dbeafe;
+}
+
+.wh-btn--soft:hover {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* Statutory Reports (Biểu 09, Sổ kho, Thẻ kho S12-DN, Tổng hợp trị giá) */
+.wh-report-control__title {
+  margin-bottom: 12px;
+}
+
+.wh-report-tabs {
+  margin-bottom: 16px;
+}
+
+.wh-report-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.wh-report-filter-bar__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  flex: 1 1 560px;
+}
+
+.wh-report-filter-bar__fields .wh-field {
+  flex: 1 1 150px;
+  min-width: 135px;
+  margin: 0;
+}
+
+.wh-report-filter-bar__fields .wh-field--compact {
+  flex: 0 1 105px;
+  min-width: 90px;
+}
+
+.wh-report-filter-bar__fields .wh-field--wide {
+  flex: 1.6 1 240px;
+  min-width: 210px;
+}
+
+.wh-report-filter-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wh-report-sheet {
+  padding: 28px 30px;
+  color: #0f172a;
+}
+
+.wh-report-sheet__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.wh-report-sheet__org-main,
+.wh-report-sheet__org-sub {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.wh-report-sheet__org-warehouse,
+.wh-report-sheet__address {
+  margin-top: 3px;
+}
+
+.wh-report-sheet__code {
+  text-align: right;
+  font-size: 12.5px;
+  flex-shrink: 0;
+}
+
+.wh-report-sheet__code--wide {
+  max-width: 390px;
+}
+
+.wh-report-sheet__form-bold {
+  font-weight: 700;
+}
+
+.wh-report-sheet__circular {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.wh-report-sheet__title-block {
+  text-align: center;
+  margin: 10px 0 14px;
+}
+
+.wh-report-sheet__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  color: #0f172a;
+}
+
+.wh-report-sheet__period {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.wh-report-sheet__currency {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.wh-report-sheet__currency-right {
+  text-align: right;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+
+.wh-report-sheet__card-meta {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.wh-report-card-info {
+  margin-bottom: 14px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.wh-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  color: #0f172a;
+}
+
+.wh-report-table th,
+.wh-report-table td {
+  border: 1px solid #94a3b8;
+  padding: 7px 8px;
+  vertical-align: middle;
+}
+
+.wh-report-table thead th {
+  background: #eef1f5;
+  font-weight: 700;
+  text-align: center;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.wh-report-table__letters th {
+  background: #f8fafc;
+  font-weight: 600;
+  padding: 5px 6px;
+}
+
+.wh-report-table tfoot td {
+  font-weight: 700;
+  background: #fafbfc;
+}
+
+.wh-report-table__row-section td {
+  background: #f1f5f9;
+}
+
+.wh-report-table__row-group td {
+  background: #f8fafc;
+}
+
+.wh-report-table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wh-report-table__center {
+  text-align: center;
+}
+
+.wh-report-table__col-stt {
+  width: 42px;
+}
+
+.wh-report-table__col-name {
+  min-width: 180px;
+}
+
+.wh-report-table__col-uom {
+  width: 62px;
+}
+
+.wh-report-table__col-qty {
+  min-width: 70px;
+}
+
+.wh-report-table__col-num {
+  min-width: 86px;
+}
+
+.wh-report-table__col-date {
+  min-width: 94px;
+}
+
+.wh-report-table__col-doc {
+  min-width: 82px;
+}
+
+.wh-report-table__col-desc {
+  min-width: 240px;
+}
+
+.wh-report-table__col-sign {
+  min-width: 130px;
+}
+
+.wh-report-table--wide {
+  font-size: 11.8px;
+}
+
+.wh-report-table--wide th,
+.wh-report-table--wide td {
+  padding: 6px 5px;
+}
+
+.wh-report-table--wide .wh-report-table__col-name {
+  min-width: 145px;
+}
+
+.wh-report-table--wide .wh-report-table__col-num {
+  min-width: 68px;
+}
+
+.wh-report-link {
+  color: #2563d9;
+  text-decoration: underline;
+}
+
+.wh-report-link--plain {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wh-report-link--plain:hover {
+  color: #2563d9;
+  text-decoration: underline;
+}
+
+.wh-report-words {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+.wh-report-card-footer {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.wh-report-signs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  padding-bottom: 56px;
+  text-align: center;
+  align-items: start;
+}
+
+.wh-report-signs__col {
+  position: relative;
+  padding-top: 20px;
+}
+
+.wh-report-signs__date {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.wh-report-signs__role {
+  font-weight: 700;
+  font-size: 12.5px;
+  text-transform: uppercase;
+}
+
+.wh-report-signs__hint {
+  margin-top: 2px;
+  font-style: italic;
+  font-size: 12px;
+}
+
+@media screen and (max-width: 1024px) {
+  .wh-report-sheet {
+    padding: 20px 18px;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .wh-report-filter-bar__fields .wh-field,
+  .wh-report-filter-bar__fields .wh-field--compact,
+  .wh-report-filter-bar__fields .wh-field--wide {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .wh-report-filter-bar__actions {
+    width: 100%;
+  }
+
+  .wh-report-sheet {
+    padding: 16px 14px;
+  }
+
+  .wh-report-sheet__head {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wh-report-sheet__code {
+    text-align: left;
+  }
+
+  .wh-report-signs {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-bottom: 24px;
+  }
+}
+
 @media print {
+
+  body:has(.wh-report-sheet) .wh-topbar {
+    display: none !important;
+  }
 
   .wh-sidebar,
   .wh-topbar__actions,
@@ -1725,6 +2081,32 @@ a.wh-pager__link:hover {
   .wh-metric {
     break-inside: avoid;
     box-shadow: none;
+  }
+
+  .wh-report-sheet {
+    break-inside: auto;
+    border: none;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+  }
+
+  .wh-report-sheet .wh-table-scroll {
+    overflow: visible;
+  }
+
+  .wh-report-table {
+    font-size: 10px;
+  }
+
+  .wh-report-table th,
+  .wh-report-table td {
+    padding: 4px 5px;
+  }
+
+  .wh-report-link {
+    color: #000000;
+    text-decoration: none;
   }
 
   body {

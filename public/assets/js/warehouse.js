@@ -1317,6 +1317,14 @@
         $(this).addClass('wh-tabs__item--active');
     });
 
+    // Statutory Reports Auto-Submit on Period / Scope Filter Change
+    $(document).on('change', '.js-report-auto-submit', function () {
+        var $form = $(this).closest('.js-report-filter-form');
+        if ($form.length) {
+            $form.trigger('submit');
+        }
+    });
+
     // Double-Submit Guard for POST Forms
     $(document).on('submit', 'form[method="POST"], form[method="post"]', function (e) {
         if (e.isDefaultPrevented()) {

@@ -88,6 +88,5 @@
             <a href="{{ route('locale.switch', 'vi') }}" class="wh-locale-switch__btn {{ app()->getLocale() === 'vi' ? 'wh-locale-switch__btn--active' : '' }}">VI</a>
             <a href="{{ route('locale.switch', 'en') }}" class="wh-locale-switch__btn {{ app()->getLocale() === 'en' ? 'wh-locale-switch__btn--active' : '' }}">EN</a>
         </div>
-        <span>{{ __('Laravel Audit & Control') }}</span>
     </div>
 </aside>

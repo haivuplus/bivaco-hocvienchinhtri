@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>{{ __('Sign In') }} | {{ __('Equipment Management System') }}</title>
+    <title>{{ __('Sign In') }} | {{ __('Inventory Import-Export Management System') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -13,11 +13,11 @@
 <body class="wh-auth-body">
     <main class="wh-auth-stage">
         <header class="wh-auth-header">
-            <h1 class="wh-auth-header__title">{{ __('Equipment Management System') }}</h1>
+            <h1 class="wh-auth-header__title">{{ __('Inventory Import-Export Management System') }}</h1>
         </header>
 
         <section class="wh-auth-card" aria-labelledby="wh-auth-org-title">
-            <h2 class="wh-auth-card__heading" id="wh-auth-org-title">{{ __('Academy of Public Administration') }}</h2>
+            <h2 class="wh-auth-card__heading" id="wh-auth-org-title">{{ __('Academy of Politics') }}</h2>
 
             @if (session('error'))
                 <div class="wh-auth-notice wh-auth-notice--danger" role="alert">{{ session('error') }}</div>

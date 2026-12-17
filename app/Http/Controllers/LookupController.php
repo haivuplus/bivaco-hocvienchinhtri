@@ -77,6 +77,13 @@ class LookupController extends Controller
         return response()->json(array_merge(['error' => false], $data));
     }
 
+    public function departments(Request $request): JsonResponse
+    {
+        $data = $this->lookupService->searchDepartments($request->only(['q', 'page']));
+
+        return response()->json(array_merge(['error' => false], $data));
+    }
+
     public function transferIssues(Request $request): JsonResponse
     {
         $data = $this->lookupService->searchTransferIssues($request->user(), $request->only(['q', 'page']));

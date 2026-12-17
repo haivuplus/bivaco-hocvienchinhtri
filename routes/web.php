@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InventoryDiscrepancyController;
 use App\Http\Controllers\ItemCategoryController;
@@ -68,6 +69,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/unit-groups', [LookupController::class, 'unitGroups'])
             ->middleware('permission:units.view,units.create,units.edit,unit_groups.view')
             ->name('unit-groups');
+        Route::get('/departments', [LookupController::class, 'departments'])
+            ->middleware('permission:units.view,units.create,units.edit,departments.view')
+            ->name('departments');
         Route::get('/transfer-issues', [LookupController::class, 'transferIssues'])
             ->middleware('permission:receipts.create,receipts.edit')
             ->name('transfer-issues');
@@ -129,6 +133,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [UnitController::class, 'store'])->middleware('permission:units.create')->name('store');
         Route::put('/{unit}', [UnitController::class, 'update'])->middleware('permission:units.edit')->name('update');
         Route::delete('/{unit}', [UnitController::class, 'destroy'])->middleware('permission:units.delete')->name('destroy');
+    });
+
+    Route::prefix('departments')->name('departments.')->group(function () {
+        Route::get('/', [DepartmentController::class, 'index'])->middleware('permission:departments.view')->name('index');
+        Route::post('/', [DepartmentController::class, 'store'])->middleware('permission:departments.create')->name('store');
+        Route::put('/{department}', [DepartmentController::class, 'update'])->middleware('permission:departments.edit')->name('update');
+        Route::delete('/{department}', [DepartmentController::class, 'destroy'])->middleware('permission:departments.delete')->name('destroy');
     });
 
     Route::prefix('unit-groups')->name('unit-groups.')->group(function () {

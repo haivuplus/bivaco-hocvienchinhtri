@@ -74,6 +74,16 @@ return [
         ],
     ],
     [
+        'name' => 'departments',
+        'description' => 'Departments',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View departments'],
+            ['name' => 'create', 'description' => 'Create departments'],
+            ['name' => 'edit', 'description' => 'Edit departments'],
+            ['name' => 'delete', 'description' => 'Delete departments'],
+        ],
+    ],
+    [
         'name' => 'unit_groups',
         'description' => 'Unit Groups',
         'childs' => [

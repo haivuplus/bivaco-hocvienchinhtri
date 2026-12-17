@@ -26,13 +26,15 @@ class UnitController extends Controller
 
     public function index(Request $request): View
     {
-        $filters = $request->only(['search', 'type', 'unit_group_id']);
+        $filters = $request->only(['search', 'type', 'unit_group_id', 'department_id']);
         $units = $this->unitService->paginate($filters, $request->user());
         $nextCode = $this->codeGenerator->next('units', 'DV', 2);
         $unitTypes = UnitType::selectable();
         $costingMethods = CostingMethod::unitDefaults();
         $unitGroups = $this->lookupService->selectedUnitGroups(old('unit_group_id'), true);
         $filterUnitGroups = $this->lookupService->selectedUnitGroups($filters['unit_group_id'] ?? null);
+        $departments = $this->lookupService->selectedDepartments(old('department_id'));
+        $filterDepartments = $this->lookupService->selectedDepartments($filters['department_id'] ?? null);
         $groupRecords = has_permission(['unit_groups.view', 'unit_groups.create', 'unit_groups.edit', 'unit_groups.delete'])
             ? $this->unitGroupService->paginate(10)
             : null;
@@ -45,6 +47,8 @@ class UnitController extends Controller
             'costingMethods',
             'unitGroups',
             'filterUnitGroups',
+            'departments',
+            'filterDepartments',
             'groupRecords',
         ));
     }

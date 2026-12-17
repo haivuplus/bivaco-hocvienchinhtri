@@ -17,6 +17,7 @@ class Unit extends Model
         'name',
         'type',
         'unit_group_id',
+        'department_id',
         'manager_name',
         'costing_method',
         'is_active',
@@ -50,6 +51,11 @@ class Unit extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(UnitGroup::class, 'unit_group_id');
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
     }
 
     public function users(): HasMany

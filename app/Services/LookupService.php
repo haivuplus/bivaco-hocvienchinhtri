@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\IssueReason;
 use App\Enums\IssueStatus;
+use App\Models\Department;
 use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\Position;
@@ -235,6 +236,38 @@ class LookupService
     }
 
     /**
+     * Paginated departments lookup for Select2 AJAX.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public function searchDepartments(array $params): array
+    {
+        $search = trim((string) ($params['q'] ?? ''));
+        $page = max(1, (int) ($params['page'] ?? 1));
+
+        $paginator = Department::query()
+            ->select(['id', 'code', 'name'])
+            ->active()
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('code', 'like', "%{$search}%")
+                        ->orWhere('name', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('code')
+            ->simplePaginate(self::PER_PAGE, ['*'], 'page', $page);
+
+        return [
+            'results' => collect($paginator->items())->map(fn (Department $department) => [
+                'id' => $department->id,
+                'text' => $department->name,
+            ])->values()->all(),
+            'pagination' => ['more' => $paginator->hasMorePages()],
+        ];
+    }
+
+    /**
      * Paginated internal transfer issue vouchers lookup for Select2 AJAX.
      *
      * @param  array<string, mixed>  $params
@@ -445,6 +478,25 @@ class LookupService
             ->first();
 
         return $first ? collect([$first]) : collect();
+    }
+
+    /**
+     * Resolve only currently selected department for Blade initial rendering.
+     *
+     * @return Collection<int, Department>
+     */
+    public function selectedDepartments(mixed $selectedId = null): Collection
+    {
+        if (! is_numeric($selectedId)) {
+            return collect();
+        }
+
+        $department = Department::query()
+            ->select(['id', 'name'])
+            ->where('id', (int) $selectedId)
+            ->first();
+
+        return $department ? collect([$department]) : collect();
     }
 
     /**

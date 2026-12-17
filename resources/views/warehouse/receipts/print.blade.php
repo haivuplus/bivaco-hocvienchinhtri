@@ -27,7 +27,7 @@
         $receiptDate = $receipt->receipt_date;
         $docDate = $receipt->sourceIssue?->issue_date ?? $receiptDate;
         $blankRowsCount = max(0, 10 - $receipt->items->count());
-        $deptName = $receipt->unit?->group?->name;
+        $deptName = $receipt->unit?->department?->name ?? $receipt->unit?->group?->name;
     @endphp
 
     <main class="wh-c30-sheet {{ $autoPrint ? 'js-auto-print' : '' }}">
@@ -35,7 +35,7 @@
             <div class="wh-c30-header__left">
                 <div class="wh-c30-header__academy">HỌC VIỆN CHÍNH TRỊ</div>
                 <div class="wh-c30-header__dept">
-                    PHÒNG (BAN) {{ $deptName ?: '....' }}<sup>1</sup>
+                    {{ $deptName ?: 'PHÒNG (BAN)....' }}<sup>1</sup>
                 </div>
             </div>
 

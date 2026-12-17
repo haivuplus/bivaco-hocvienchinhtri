@@ -54,6 +54,13 @@
             </a>
         @endif
 
+        @if (has_permission('departments.view'))
+            <a href="{{ route('departments.index') }}" class="wh-nav__link {{ request()->routeIs('departments.*') ? 'wh-nav__link--active' : '' }}">
+                <i class="material-icons-outlined wh-nav__icon" aria-hidden="true">apartment</i>
+                <span>{{ __('Departments') }}</span>
+            </a>
+        @endif
+
         @if (has_permission('units.view'))
             <a href="{{ route('units.index') }}" class="wh-nav__link {{ request()->routeIs('units.*') ? 'wh-nav__link--active' : '' }}">
                 <i class="material-icons-outlined wh-nav__icon" aria-hidden="true">warehouse</i>

@@ -10,13 +10,22 @@
         <section class="wh-card">
             <div class="wh-card__head">
                 <h2 class="wh-card__title">{{ __('Add New Unit / Warehouse') }}</h2>
-                @if (has_permission('unit_groups.create'))
-                    <button type="button"
-                            class="wh-btn wh-btn--secondary wh-btn--sm js-open-modal"
-                            data-modal-target="#js-create-unit-group-modal">
-                        + {{ __('Add Unit Group') }}
-                    </button>
-                @endif
+                <div class="wh-table__actions">
+                    @if (has_permission('departments.create'))
+                        <button type="button"
+                                class="wh-btn wh-btn--secondary wh-btn--sm js-open-modal"
+                                data-modal-target="#js-create-department-modal">
+                            + {{ __('Add Department') }}
+                        </button>
+                    @endif
+                    @if (has_permission('unit_groups.create'))
+                        <button type="button"
+                                class="wh-btn wh-btn--secondary wh-btn--sm js-open-modal"
+                                data-modal-target="#js-create-unit-group-modal">
+                            + {{ __('Add Unit Group') }}
+                        </button>
+                    @endif
+                </div>
             </div>
             <form method="POST" action="{{ route('units.store') }}">
                 @csrf
@@ -48,6 +57,20 @@
                             <option value="">{{ __('Select unit group') }}</option>
                             @foreach ($unitGroups as $group)
                                 <option value="{{ $group->id }}" @selected((int) old('unit_group_id', $unitGroups->first()?->id) === $group->id)>{{ $group->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="wh-field">
+                        <label for="create_unit_department_id">{{ __('Department') }}</label>
+                        <select id="create_unit_department_id"
+                                name="department_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.departments') }}"
+                                data-placeholder="{{ __('Select department (optional)') }}"
+                                data-allow-clear="true">
+                            <option value="">{{ __('Select department (optional)') }}</option>
+                            @foreach ($departments as $department)
+                                <option value="{{ $department->id }}" @selected((int) old('department_id') === $department->id)>{{ $department->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -107,6 +130,20 @@
                     @endforeach
                 </select>
             </div>
+            <div class="wh-field">
+                <label for="unit_filter_department_id">{{ __('Department') }}</label>
+                <select id="unit_filter_department_id"
+                        name="department_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.departments') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
+                    <option value="">{{ __('All') }}</option>
+                    @foreach ($filterDepartments as $department)
+                        <option value="{{ $department->id }}" @selected((string) ($filters['department_id'] ?? '') === (string) $department->id)>{{ $department->name }}</option>
+                    @endforeach
+                </select>
+            </div>
             <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
@@ -120,6 +157,7 @@
                         <th>{{ __('Unit Name') }}</th>
                         <th>{{ __('Type') }}</th>
                         <th>{{ __('Unit Group') }}</th>
+                        <th>{{ __('Department') }}</th>
                         <th>{{ __('Costing Method') }}</th>
                         <th>{{ __('Manager') }}</th>
                         <th class="wh-table__num">{{ __('Vouchers') }}</th>
@@ -135,6 +173,7 @@
                             <td>{{ $unit->name }}</td>
                             <td>{{ $unit->type?->label() }}</td>
                             <td>{{ $unit->group?->name ?? '—' }}</td>
+                            <td>{{ $unit->department?->name ?? '—' }}</td>
                             <td><span class="wh-tag wh-tag--blue">{{ $unit->costing_method?->label() }}</span></td>
                             <td>{{ $unit->manager_name ?: '—' }}</td>
                             <td class="wh-table__num">{{ $unit->receipts_count + $unit->issues_count }}</td>
@@ -157,6 +196,8 @@
                                                 data-type="{{ $unit->type?->value }}"
                                                 data-group="{{ $unit->unit_group_id }}"
                                                 data-group-name="{{ $unit->group?->name }}"
+                                                data-department="{{ $unit->department_id }}"
+                                                data-department-name="{{ $unit->department?->name }}"
                                                 data-manager="{{ $unit->manager_name }}"
                                                 data-costing="{{ $unit->costing_method?->value }}"
                                                 data-active="{{ $unit->is_active ? 1 : 0 }}">
@@ -175,7 +216,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="wh-muted">{{ __('No units found.') }}</td>
+                            <td colspan="11" class="wh-muted">{{ __('No units found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -290,6 +331,17 @@
                             <option value="">{{ __('Select unit group') }}</option>
                         </select>
                     </div>
+                    <div class="wh-field">
+                        <label for="edit_unit_department_id">{{ __('Department') }}</label>
+                        <select id="edit_unit_department_id"
+                                name="department_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.departments') }}"
+                                data-placeholder="{{ __('Select department (optional)') }}"
+                                data-allow-clear="true">
+                            <option value="">{{ __('Select department (optional)') }}</option>
+                        </select>
+                    </div>
                     <div class="wh-field"><label for="edit_unit_manager">{{ __('Manager') }}</label><input id="edit_unit_manager" type="text" name="manager_name"></div>
                     <div class="wh-field">
                         <label for="edit_unit_costing" class="wh-required">{{ __('Costing Method') }}</label>
@@ -351,6 +403,28 @@
                     </div>
                     <div class="wh-actionbar">
                         <button type="submit" class="wh-btn">{{ __('Save Changes') }}</button>
+                        <button type="button" class="wh-btn wh-btn--secondary js-close-modal">{{ __('Cancel') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    @if (has_permission('departments.create'))
+        <div class="wh-modal" id="js-create-department-modal" role="dialog" aria-modal="true" aria-labelledby="create-department-modal-title">
+            <div class="wh-modal__dialog wh-modal__dialog--sm">
+                <div class="wh-modal__head">
+                    <h3 id="create-department-modal-title" class="wh-modal__title">{{ __('Add Department') }}</h3>
+                    <button type="button" class="wh-modal__close js-close-modal" aria-label="{{ __('Close') }}">&times;</button>
+                </div>
+                <form method="POST" action="{{ route('departments.store') }}" class="js-quick-department-form">
+                    @csrf
+                    <div class="wh-field">
+                        <label for="quick_department_name" class="wh-required">{{ __('Department Name') }}</label>
+                        <input id="quick_department_name" type="text" name="name" maxlength="150" autocomplete="off" required placeholder="{{ __('Enter department name') }}">
+                    </div>
+                    <div class="wh-actionbar">
+                        <button type="submit" class="wh-btn">{{ __('Add Department') }}</button>
                         <button type="button" class="wh-btn wh-btn--secondary js-close-modal">{{ __('Cancel') }}</button>
                     </div>
                 </form>

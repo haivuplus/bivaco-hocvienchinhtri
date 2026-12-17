@@ -1013,6 +1013,7 @@
             $typeSelect.val('warehouse');
         }
         setSelect2Option($modal.find('select[name="unit_group_id"]'), $btn.data('group'), $btn.data('group-name'));
+        setSelect2Option($modal.find('select[name="department_id"]'), $btn.data('department'), $btn.data('department-name'));
         $modal.find('input[name="manager_name"]').val($btn.data('manager'));
         $modal.find('select[name="costing_method"]').val($btn.data('costing'));
         $modal.find('input[name="is_active"]').prop('checked', Boolean(Number($btn.data('active'))));
@@ -1170,6 +1171,56 @@
         $modal.find('form').attr('action', $btn.data('action'));
         $modal.find('input[name="name"]').val($btn.data('name'));
         openModal($modal, this);
+    });
+
+    $(document).on('click', '.js-edit-department', function () {
+        var $btn = $(this);
+        var $modal = $('#js-edit-department-modal');
+        $modal.find('form').attr('action', $btn.data('action'));
+        $modal.find('input[name="code"]').val($btn.data('code'));
+        $modal.find('input[name="name"]').val($btn.data('name'));
+        $modal.find('input[name="is_active"]').prop('checked', Boolean(Number($btn.data('active'))));
+        openModal($modal, this);
+    });
+
+    $(document).on('submit', '.js-quick-department-form', function (e) {
+        e.preventDefault();
+        var $form = $(this);
+        if ($form.data('whSubmitting')) {
+            return;
+        }
+        $form.data('whSubmitting', true);
+
+        var $btn = $form.find('button[type="submit"]').first();
+        $btn.addClass('is-loading').prop('disabled', true);
+
+        $.ajax({
+            url: $form.attr('action'),
+            method: 'POST',
+            headers: {
+                Accept: 'application/json'
+            },
+            data: $form.serialize()
+        }).done(function (res) {
+            if (res && res.data && res.data.id) {
+                setSelect2Option($('#create_unit_department_id'), res.data.id, res.data.name);
+            }
+            $form[0].reset();
+            closeModal($form.closest('.wh-modal'));
+            if (window.toastr) {
+                window.toastr.success((res && res.message) || window.trans('Department created successfully.'));
+            }
+        }).fail(function (xhr) {
+            var errors = xhr.responseJSON && xhr.responseJSON.errors;
+            var firstFieldError = errors && ((errors.name && errors.name[0]) || (errors.code && errors.code[0]));
+            var msg = firstFieldError || (xhr.responseJSON && xhr.responseJSON.message) || window.trans('Unable to create department.');
+            if (window.toastr) {
+                window.toastr.error(msg);
+            }
+        }).always(function () {
+            $form.removeData('whSubmitting');
+            $btn.removeClass('is-loading').prop('disabled', false);
+        });
     });
 
     $(document).on('submit', '.js-quick-unit-group-form', function (e) {

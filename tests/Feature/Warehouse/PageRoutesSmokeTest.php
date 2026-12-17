@@ -3,6 +3,7 @@
 use App\Enums\IssueReason;
 use App\Enums\ReceiptReason;
 use App\Enums\ReceiptSourceType;
+use App\Models\Department;
 use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\Position;
@@ -19,6 +20,7 @@ use Database\Seeders\PositionSeeder;
 use Database\Seeders\RankSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\UnitGroupSeeder;
+use Database\Seeders\UnitSeeder;
 use Database\Seeders\WarehouseDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -664,4 +666,95 @@ test('unit groups seeder populates 5 default groups and CRUD integrates with uni
     $this->actingAs($viewer)
         ->postJson(route('unit-groups.store'), ['name' => 'Unauthorized Group'])
         ->assertForbidden();
+});
+
+test('departments seeder maps all 14 warehouses across 6 departments and supports full CRUD', function () {
+    $this->seed([
+        PermissionSeeder::class,
+        RoleSeeder::class,
+        UnitSeeder::class,
+    ]);
+
+    expect(Department::query()->count())->toBe(6)
+        ->and(Unit::query()->count())->toBe(14);
+
+    $hckt = Department::where('name', 'Phòng Hậu cần, kỹ thuật')->firstOrFail();
+    expect($hckt->units()->count())->toBe(7);
+
+    $vanPhong = Department::where('name', 'Văn phòng')->firstOrFail();
+    expect($vanPhong->units()->count())->toBe(3);
+
+    $adminRole = Role::where('name', 'system_admin')->firstOrFail();
+    $admin = User::factory()->create(['role_id' => $adminRole->id, 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->get(route('departments.index'))
+        ->assertOk()
+        ->assertSee('Phòng Hậu cần, kỹ thuật')
+        ->assertSee('Kho Kỹ thuật - Vũ Khí đạn')
+        ->assertSee('js-edit-department-modal');
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.departments', ['q' => 'Phòng']))
+        ->assertOk()
+        ->assertJsonPath('error', false)
+        ->assertJsonCount(6, 'results');
+
+    // Quick-add JSON endpoint from /units
+    $deptRes = $this->actingAs($admin)
+        ->postJson(route('departments.store'), ['name' => 'Phòng Tài chính Test'])
+        ->assertCreated()
+        ->assertJsonPath('error', false)
+        ->assertJsonPath('data.name', 'Phòng Tài chính Test');
+
+    $department = Department::findOrFail((int) $deptRes->json('data.id'));
+
+    // Create warehouse assigned to this department and filter /units by department_id
+    $this->actingAs($admin)->post(route('units.store'), [
+        'code' => 'DV88',
+        'name' => 'Kho Tài chính Test',
+        'type' => 'warehouse',
+        'department_id' => $department->id,
+        'costing_method' => 'fifo',
+        'is_active' => '1',
+    ])->assertRedirect(route('units.index'));
+
+    $createdUnit = Unit::where('code', 'DV88')->firstOrFail();
+    expect($createdUnit->department_id)->toBe($department->id);
+
+    $this->actingAs($admin)
+        ->get(route('units.index', ['department_id' => $department->id]))
+        ->assertOk()
+        ->assertSee('Kho Tài chính Test');
+
+    // Cannot delete department that still has warehouses
+    $this->actingAs($admin)
+        ->delete(route('departments.destroy', $department))
+        ->assertSessionHasErrors(['department']);
+    expect(Department::whereKey($department->id)->exists())->toBeTrue();
+
+    // Update department name
+    $this->actingAs($admin)
+        ->put(route('departments.update', $department), [
+            'code' => $department->code,
+            'name' => 'Phòng Kế hoạch Test',
+            'is_active' => '1',
+        ])
+        ->assertRedirect(route('departments.index'));
+    expect($department->refresh()->name)->toBe('Phòng Kế hoạch Test');
+
+    // Reassign warehouse away then delete custom department
+    $this->actingAs($admin)->put(route('units.update', $createdUnit), [
+        'code' => $createdUnit->code,
+        'name' => $createdUnit->name,
+        'type' => 'warehouse',
+        'department_id' => $vanPhong->id,
+        'costing_method' => 'fifo',
+        'is_active' => '1',
+    ])->assertRedirect(route('units.index'));
+
+    $this->actingAs($admin)
+        ->delete(route('departments.destroy', $department))
+        ->assertRedirect(route('departments.index'));
+    expect(Department::whereKey($department->id)->exists())->toBeFalse();
 });

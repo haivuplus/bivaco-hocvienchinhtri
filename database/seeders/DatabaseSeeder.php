@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             PositionSeeder::class,
             RankSeeder::class,
             UnitGroupSeeder::class,
+            DepartmentSeeder::class,
             WarehouseDemoSeeder::class,
         ]);
     }

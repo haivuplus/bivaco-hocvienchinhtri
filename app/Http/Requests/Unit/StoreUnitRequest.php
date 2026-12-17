@@ -20,6 +20,7 @@ class StoreUnitRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'type' => ['required', Rule::in([UnitType::Warehouse->value])],
             'unit_group_id' => ['nullable', 'integer', 'exists:unit_groups,id'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
             'manager_name' => ['nullable', 'string', 'max:120'],
             'costing_method' => ['required', Rule::in(['fifo', 'weighted_average'])],
             'is_active' => ['nullable', 'boolean'],

@@ -16,6 +16,8 @@ use Illuminate\Notifications\Notifiable;
     'email',
     'password',
     'role_id',
+    'position_id',
+    'rank_id',
     'unit_id',
     'is_active',
     'expires_at',
@@ -42,6 +44,16 @@ class User extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    public function position(): BelongsTo
+    {
+        return $this->belongsTo(Position::class);
+    }
+
+    public function rank(): BelongsTo
+    {
+        return $this->belongsTo(Rank::class);
     }
 
     public function unit(): BelongsTo

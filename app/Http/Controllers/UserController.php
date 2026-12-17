@@ -21,14 +21,28 @@ class UserController extends Controller
 
     public function index(Request $request): View
     {
-        $filters = $request->only(['search', 'unit_id', 'role_id', 'is_active']);
+        $filters = $request->only(['search', 'unit_id', 'role_id', 'position_id', 'rank_id', 'is_active']);
         $users = $this->userService->paginate($filters);
         $roles = Role::query()->orderBy('id')->get(['id', 'name', 'label']);
+        $positions = $this->lookupService->selectedPositions(old('position_id'));
+        $filterPositions = $this->lookupService->selectedPositions($filters['position_id'] ?? null);
+        $ranks = $this->lookupService->selectedRanks(old('rank_id'));
+        $filterRanks = $this->lookupService->selectedRanks($filters['rank_id'] ?? null);
         $units = $this->lookupService->selectedUnits($request->user(), old('unit_id'), 'manage');
         $filterUnitId = ($filters['unit_id'] ?? '') === 'all_units' ? null : ($filters['unit_id'] ?? null);
         $filterUnits = $this->lookupService->selectedUnits($request->user(), $filterUnitId, 'manage');
 
-        return view('warehouse.users.index', compact('users', 'filters', 'roles', 'units', 'filterUnits'));
+        return view('warehouse.users.index', compact(
+            'users',
+            'filters',
+            'roles',
+            'positions',
+            'filterPositions',
+            'ranks',
+            'filterRanks',
+            'units',
+            'filterUnits',
+        ));
     }
 
     public function store(StoreUserRequest $request): RedirectResponse

@@ -9,6 +9,7 @@ use App\Models\ReceiptAdjustment;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -31,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! app()->isProduction());
+
+        Paginator::defaultView('warehouse.partials.pagination');
+        Paginator::defaultSimpleView('warehouse.partials.pagination');
 
         RateLimiter::for('login', function (Request $request) {
             $identifier = Str::lower((string) $request->input('login', ''));

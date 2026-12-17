@@ -43,6 +43,34 @@
                 </select>
             </div>
             <div class="wh-field">
+                <label for="user_filter_position_id">{{ __('Position') }}</label>
+                <select id="user_filter_position_id"
+                        name="position_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.positions') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
+                    <option value="">{{ __('All') }}</option>
+                    @foreach ($filterPositions as $pos)
+                        <option value="{{ $pos->id }}" @selected((string) ($filters['position_id'] ?? '') === (string) $pos->id)>{{ $pos->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="wh-field">
+                <label for="user_filter_rank_id">{{ __('Rank') }}</label>
+                <select id="user_filter_rank_id"
+                        name="rank_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.ranks') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
+                    <option value="">{{ __('All') }}</option>
+                    @foreach ($filterRanks as $rank)
+                        <option value="{{ $rank->id }}" @selected((string) ($filters['rank_id'] ?? '') === (string) $rank->id)>{{ $rank->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="wh-field">
                 <label for="user_filter_is_active">{{ __('Status') }}</label>
                 <select id="user_filter_is_active" name="is_active">
                     <option value="">{{ __('All') }}</option>
@@ -62,6 +90,8 @@
                         <th>{{ __('Full Name') }}</th>
                         <th>{{ __('Username') }}</th>
                         <th>{{ __('Role') }}</th>
+                        <th>{{ __('Position') }}</th>
+                        <th>{{ __('Rank') }}</th>
                         <th>{{ __('Assigned Unit') }}</th>
                         <th>{{ __('Status') }}</th>
                         <th>{{ __('Actions') }}</th>
@@ -73,6 +103,8 @@
                             <td><strong>{{ $u->name }}</strong><br><small class="wh-muted">{{ $u->email }}</small></td>
                             <td><code>{{ $u->username }}</code></td>
                             <td>{{ __($u->role?->label ?? 'Unassigned') }}</td>
+                            <td>{{ $u->position?->name ?? '—' }}</td>
+                            <td>{{ $u->rank?->name ?? '—' }}</td>
                             <td>{{ $u->unit?->name ?? __('All units') }}</td>
                             <td>
                                 @if ($u->isActiveAccount())
@@ -91,6 +123,10 @@
                                                 data-username="{{ $u->username }}"
                                                 data-email="{{ $u->email }}"
                                                 data-role="{{ $u->role_id }}"
+                                                data-position="{{ $u->position_id }}"
+                                                data-position-name="{{ $u->position?->name }}"
+                                                data-rank="{{ $u->rank_id }}"
+                                                data-rank-name="{{ $u->rank?->name }}"
                                                 data-unit="{{ $u->unit_id }}"
                                                 data-unit-name="{{ $u->unit?->name }}"
                                                 data-expires="{{ $u->expires_at?->format('Y-m-d') }}"
@@ -118,7 +154,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="wh-muted">{{ __('No users found.') }}</td>
+                            <td colspan="8" class="wh-muted">{{ __('No users found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -133,7 +169,25 @@
 
     @if (has_permission('users.create'))
         <section class="wh-card">
-            <h2 class="wh-card__title">{{ __('Add User') }}</h2>
+            <div class="wh-card__head">
+                <h2 class="wh-card__title">{{ __('Add User') }}</h2>
+                <div class="wh-table__actions">
+                    @if (has_permission('positions.create'))
+                        <button type="button"
+                                class="wh-btn wh-btn--secondary wh-btn--sm js-open-modal"
+                                data-modal-target="#js-create-position-modal">
+                            + {{ __('Add Position') }}
+                        </button>
+                    @endif
+                    @if (has_permission('ranks.create'))
+                        <button type="button"
+                                class="wh-btn wh-btn--secondary wh-btn--sm js-open-modal"
+                                data-modal-target="#js-create-rank-modal">
+                            + {{ __('Add Rank') }}
+                        </button>
+                    @endif
+                </div>
+            </div>
             <form method="POST" action="{{ route('users.store') }}">
                 @csrf
                 <div class="wh-form-grid">
@@ -146,6 +200,34 @@
                         <select id="create_user_role" name="role_id" required>
                             @foreach ($roles as $role)
                                 <option value="{{ $role->id }}" @selected((int) old('role_id') === $role->id)>{{ __($role->label) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="wh-field">
+                        <label for="create_user_position">{{ __('Position') }}</label>
+                        <select id="create_user_position"
+                                name="position_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.positions') }}"
+                                data-placeholder="{{ __('Select position (optional)') }}"
+                                data-allow-clear="true">
+                            <option value="">{{ __('Select position (optional)') }}</option>
+                            @foreach ($positions as $pos)
+                                <option value="{{ $pos->id }}" @selected((int) old('position_id') === $pos->id)>{{ $pos->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="wh-field">
+                        <label for="create_user_rank">{{ __('Rank') }}</label>
+                        <select id="create_user_rank"
+                                name="rank_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.ranks') }}"
+                                data-placeholder="{{ __('Select rank (optional)') }}"
+                                data-allow-clear="true">
+                            <option value="">{{ __('Select rank (optional)') }}</option>
+                            @foreach ($ranks as $rank)
+                                <option value="{{ $rank->id }}" @selected((int) old('rank_id') === $rank->id)>{{ $rank->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -201,6 +283,28 @@
                         </select>
                     </div>
                     <div class="wh-field">
+                        <label for="edit_user_position">{{ __('Position') }}</label>
+                        <select id="edit_user_position"
+                                name="position_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.positions') }}"
+                                data-placeholder="{{ __('Select position (optional)') }}"
+                                data-allow-clear="true">
+                            <option value="">{{ __('Select position (optional)') }}</option>
+                        </select>
+                    </div>
+                    <div class="wh-field">
+                        <label for="edit_user_rank">{{ __('Rank') }}</label>
+                        <select id="edit_user_rank"
+                                name="rank_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.ranks') }}"
+                                data-placeholder="{{ __('Select rank (optional)') }}"
+                                data-allow-clear="true">
+                            <option value="">{{ __('Select rank (optional)') }}</option>
+                        </select>
+                    </div>
+                    <div class="wh-field">
                         <label for="edit_user_unit">{{ __('Assigned Unit') }}</label>
                         <select id="edit_user_unit"
                                 name="unit_id"
@@ -226,4 +330,48 @@
             </form>
         </div>
     </div>
+
+    @if (has_permission('positions.create'))
+        <div class="wh-modal" id="js-create-position-modal" role="dialog" aria-modal="true" aria-labelledby="create-position-modal-title">
+            <div class="wh-modal__dialog wh-modal__dialog--sm">
+                <div class="wh-modal__head">
+                    <h3 id="create-position-modal-title" class="wh-modal__title">{{ __('Add Position') }}</h3>
+                    <button type="button" class="wh-modal__close js-close-modal" aria-label="{{ __('Close') }}">&times;</button>
+                </div>
+                <form method="POST" action="{{ route('positions.store') }}" class="js-quick-position-form">
+                    @csrf
+                    <div class="wh-field">
+                        <label for="quick_position_name" class="wh-required">{{ __('Position Name') }}</label>
+                        <input id="quick_position_name" type="text" name="name" maxlength="120" autocomplete="off" required placeholder="{{ __('Enter position name') }}">
+                    </div>
+                    <div class="wh-actionbar">
+                        <button type="submit" class="wh-btn">{{ __('Add Position') }}</button>
+                        <button type="button" class="wh-btn wh-btn--secondary js-close-modal">{{ __('Cancel') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    @if (has_permission('ranks.create'))
+        <div class="wh-modal" id="js-create-rank-modal" role="dialog" aria-modal="true" aria-labelledby="create-rank-modal-title">
+            <div class="wh-modal__dialog wh-modal__dialog--sm">
+                <div class="wh-modal__head">
+                    <h3 id="create-rank-modal-title" class="wh-modal__title">{{ __('Add Rank') }}</h3>
+                    <button type="button" class="wh-modal__close js-close-modal" aria-label="{{ __('Close') }}">&times;</button>
+                </div>
+                <form method="POST" action="{{ route('ranks.store') }}" class="js-quick-rank-form">
+                    @csrf
+                    <div class="wh-field">
+                        <label for="quick_rank_name" class="wh-required">{{ __('Rank Name') }}</label>
+                        <input id="quick_rank_name" type="text" name="name" maxlength="120" autocomplete="off" required placeholder="{{ __('Enter rank name') }}">
+                    </div>
+                    <div class="wh-actionbar">
+                        <button type="submit" class="wh-btn">{{ __('Add Rank') }}</button>
+                        <button type="button" class="wh-btn wh-btn--secondary js-close-modal">{{ __('Cancel') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 @endsection

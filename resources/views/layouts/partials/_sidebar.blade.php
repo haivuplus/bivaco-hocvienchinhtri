@@ -75,6 +75,20 @@
             </a>
         @endif
 
+        @if (has_permission('positions.view'))
+            <a href="{{ route('positions.index') }}" class="wh-nav__link {{ request()->routeIs('positions.*') ? 'wh-nav__link--active' : '' }}">
+                <i class="material-icons-outlined wh-nav__icon" aria-hidden="true">badge</i>
+                <span>{{ __('Positions') }}</span>
+            </a>
+        @endif
+
+        @if (has_permission('ranks.view'))
+            <a href="{{ route('ranks.index') }}" class="wh-nav__link {{ request()->routeIs('ranks.*') ? 'wh-nav__link--active' : '' }}">
+                <i class="material-icons-outlined wh-nav__icon" aria-hidden="true">military_tech</i>
+                <span>{{ __('Ranks') }}</span>
+            </a>
+        @endif
+
         @if (has_permission('roles.view'))
             <a href="{{ route('roles.index') }}" class="wh-nav__link {{ request()->routeIs('roles.*') ? 'wh-nav__link--active' : '' }}">
                 <i class="material-icons-outlined wh-nav__icon" aria-hidden="true">admin_panel_settings</i>

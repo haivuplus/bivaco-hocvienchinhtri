@@ -6,6 +6,8 @@ use App\Enums\IssueReason;
 use App\Enums\IssueStatus;
 use App\Models\Item;
 use App\Models\ItemCategory;
+use App\Models\Position;
+use App\Models\Rank;
 use App\Models\StockIssue;
 use App\Models\Unit;
 use App\Models\User;
@@ -154,6 +156,58 @@ class LookupService
     }
 
     /**
+     * Paginated positions lookup for Select2 AJAX.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public function searchPositions(array $params): array
+    {
+        $search = trim((string) ($params['q'] ?? ''));
+        $page = max(1, (int) ($params['page'] ?? 1));
+
+        $paginator = Position::query()
+            ->select(['id', 'name'])
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->orderBy('name')
+            ->simplePaginate(self::PER_PAGE, ['*'], 'page', $page);
+
+        return [
+            'results' => collect($paginator->items())->map(fn (Position $position) => [
+                'id' => $position->id,
+                'text' => $position->name,
+            ])->values()->all(),
+            'pagination' => ['more' => $paginator->hasMorePages()],
+        ];
+    }
+
+    /**
+     * Paginated ranks lookup for Select2 AJAX.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public function searchRanks(array $params): array
+    {
+        $search = trim((string) ($params['q'] ?? ''));
+        $page = max(1, (int) ($params['page'] ?? 1));
+
+        $paginator = Rank::query()
+            ->select(['id', 'name'])
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->orderBy('id')
+            ->simplePaginate(self::PER_PAGE, ['*'], 'page', $page);
+
+        return [
+            'results' => collect($paginator->items())->map(fn (Rank $rank) => [
+                'id' => $rank->id,
+                'text' => $rank->name,
+            ])->values()->all(),
+            'pagination' => ['more' => $paginator->hasMorePages()],
+        ];
+    }
+
+    /**
      * Paginated internal transfer issue vouchers lookup for Select2 AJAX.
      *
      * @param  array<string, mixed>  $params
@@ -296,6 +350,44 @@ class LookupService
             ->first();
 
         return $first ? collect([$first]) : collect();
+    }
+
+    /**
+     * Resolve only currently selected position for Blade initial rendering.
+     *
+     * @return Collection<int, Position>
+     */
+    public function selectedPositions(mixed $selectedId = null): Collection
+    {
+        if (! is_numeric($selectedId)) {
+            return collect();
+        }
+
+        $position = Position::query()
+            ->select(['id', 'name'])
+            ->where('id', (int) $selectedId)
+            ->first();
+
+        return $position ? collect([$position]) : collect();
+    }
+
+    /**
+     * Resolve only currently selected rank for Blade initial rendering.
+     *
+     * @return Collection<int, Rank>
+     */
+    public function selectedRanks(mixed $selectedId = null): Collection
+    {
+        if (! is_numeric($selectedId)) {
+            return collect();
+        }
+
+        $rank = Rank::query()
+            ->select(['id', 'name'])
+            ->where('id', (int) $selectedId)
+            ->first();
+
+        return $rank ? collect([$rank]) : collect();
     }
 
     /**

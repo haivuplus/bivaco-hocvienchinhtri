@@ -5,6 +5,8 @@ use App\Enums\ReceiptReason;
 use App\Enums\ReceiptSourceType;
 use App\Models\Item;
 use App\Models\ItemCategory;
+use App\Models\Position;
+use App\Models\Rank;
 use App\Models\Role;
 use App\Models\StockIssue;
 use App\Models\StockReceipt;
@@ -12,6 +14,8 @@ use App\Models\StockReceiptItem;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
+use Database\Seeders\PositionSeeder;
+use Database\Seeders\RankSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\WarehouseDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -366,4 +370,190 @@ test('item categories CRUD supports JSON quick-add, validation, permissions, and
     $this->actingAs($viewer)
         ->postJson(route('item-categories.store'), ['name' => 'Unauthorized Cat'])
         ->assertForbidden();
+});
+
+test('positions seeder populates default titles and users CRUD integrates positions cleanly', function () {
+    $this->seed([
+        PermissionSeeder::class,
+        RoleSeeder::class,
+        PositionSeeder::class,
+    ]);
+
+    expect(Position::query()->count())->toBe(13)
+        ->and(Position::where('name', 'Chủ nhiệm hậu cần - kỹ thuật')->exists())->toBeTrue();
+
+    $adminRole = Role::where('name', 'system_admin')->firstOrFail();
+    $admin = User::factory()->create(['role_id' => $adminRole->id, 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->get(route('positions.index'))
+        ->assertOk()
+        ->assertSee('js-edit-position-modal')
+        ->assertSee('Chủ nhiệm chính trị')
+        ->assertSee('wh-pager')
+        ->assertDontSee('Showing 1 to');
+
+    $this->actingAs($admin)
+        ->get(route('users.index'))
+        ->assertOk()
+        ->assertSee('js-create-position-modal')
+        ->assertDontSee('js-edit-position-modal');
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.positions', ['q' => 'Chủ nhiệm']))
+        ->assertOk()
+        ->assertJsonPath('error', false)
+        ->assertJsonCount(2, 'results');
+
+    // Quick-add JSON endpoint
+    $posRes = $this->actingAs($admin)
+        ->postJson(route('positions.store'), ['name' => 'Chuyên viên kho'])
+        ->assertCreated()
+        ->assertJsonPath('error', false)
+        ->assertJsonPath('data.name', 'Chuyên viên kho')
+        ->assertJsonPath('data.slug', 'chuyen-vien-kho');
+
+    $position = Position::findOrFail((int) $posRes->json('data.id'));
+
+    // Duplicate position name is rejected
+    $this->actingAs($admin)
+        ->postJson(route('positions.store'), ['name' => 'Chuyên viên kho'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name']);
+
+    // Assign position to a newly created user and filter by position
+    $viewerRole = Role::where('name', 'viewer')->firstOrFail();
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Nhân sự Kiểm thử',
+        'username' => 'staff.pos.test',
+        'password' => 'secret123',
+        'role_id' => $viewerRole->id,
+        'position_id' => $position->id,
+        'is_active' => '1',
+    ])->assertRedirect(route('users.index'));
+
+    $createdUser = User::where('username', 'staff.pos.test')->firstOrFail();
+    expect($createdUser->position_id)->toBe($position->id);
+
+    $this->actingAs($admin)
+        ->get(route('users.index', ['position_id' => $position->id]))
+        ->assertOk()
+        ->assertSee('Nhân sự Kiểm thử');
+
+    // Cannot delete position assigned to a user
+    $this->actingAs($admin)
+        ->delete(route('positions.destroy', $position))
+        ->assertSessionHasErrors(['position']);
+    expect(Position::whereKey($position->id)->exists())->toBeTrue();
+
+    // Update position name
+    $this->actingAs($admin)
+        ->put(route('positions.update', $position), ['name' => 'Chuyên viên vật tư'])
+        ->assertRedirect(route('positions.index'));
+    expect($position->refresh()->name)->toBe('Chuyên viên vật tư');
+
+    // Reassign user to another position then delete custom position
+    $otherPosition = Position::where('name', 'Thủ kho')->firstOrFail();
+    $this->actingAs($admin)->put(route('users.update', $createdUser), [
+        'name' => $createdUser->name,
+        'username' => $createdUser->username,
+        'role_id' => $viewerRole->id,
+        'position_id' => $otherPosition->id,
+        'is_active' => '1',
+    ])->assertRedirect(route('users.index'));
+
+    $this->actingAs($admin)
+        ->delete(route('positions.destroy', $position))
+        ->assertRedirect(route('positions.index'));
+    expect(Position::whereKey($position->id)->exists())->toBeFalse();
+});
+
+test('ranks seeder populates 17 military ranks and CRUD integrates with users cleanly', function () {
+    $this->seed([
+        PermissionSeeder::class,
+        RoleSeeder::class,
+        RankSeeder::class,
+    ]);
+
+    expect(Rank::query()->count())->toBe(17)
+        ->and(Rank::where('name', 'Thiếu úy QNCN')->exists())->toBeTrue()
+        ->and(Rank::where('name', 'Trung tướng')->exists())->toBeTrue();
+
+    $adminRole = Role::where('name', 'system_admin')->firstOrFail();
+    $admin = User::factory()->create(['role_id' => $adminRole->id, 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->get(route('ranks.index'))
+        ->assertOk()
+        ->assertSee('js-edit-rank-modal')
+        ->assertSee('Thiếu úy QNCN')
+        ->assertSee('wh-pager');
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.ranks', ['q' => 'QNCN']))
+        ->assertOk()
+        ->assertJsonPath('error', false)
+        ->assertJsonCount(7, 'results');
+
+    // Quick-add JSON endpoint
+    $rankRes = $this->actingAs($admin)
+        ->postJson(route('ranks.store'), ['name' => 'Thượng tướng'])
+        ->assertCreated()
+        ->assertJsonPath('error', false)
+        ->assertJsonPath('data.name', 'Thượng tướng')
+        ->assertJsonPath('data.slug', 'thuong-tuong');
+
+    $rank = Rank::findOrFail((int) $rankRes->json('data.id'));
+
+    // Duplicate rank name is rejected
+    $this->actingAs($admin)
+        ->postJson(route('ranks.store'), ['name' => 'Thượng tướng'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name']);
+
+    // Assign rank to user and filter users by rank
+    $viewerRole = Role::where('name', 'viewer')->firstOrFail();
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Cán bộ Kiểm thử',
+        'username' => 'staff.rank.test',
+        'password' => 'secret123',
+        'role_id' => $viewerRole->id,
+        'rank_id' => $rank->id,
+        'is_active' => '1',
+    ])->assertRedirect(route('users.index'));
+
+    $createdUser = User::where('username', 'staff.rank.test')->firstOrFail();
+    expect($createdUser->rank_id)->toBe($rank->id);
+
+    $this->actingAs($admin)
+        ->get(route('users.index', ['rank_id' => $rank->id]))
+        ->assertOk()
+        ->assertSee('Cán bộ Kiểm thử');
+
+    // Cannot delete rank assigned to a user
+    $this->actingAs($admin)
+        ->delete(route('ranks.destroy', $rank))
+        ->assertSessionHasErrors(['rank']);
+    expect(Rank::whereKey($rank->id)->exists())->toBeTrue();
+
+    // Update rank name
+    $this->actingAs($admin)
+        ->put(route('ranks.update', $rank), ['name' => 'Đại tướng'])
+        ->assertRedirect(route('ranks.index'));
+    expect($rank->refresh()->name)->toBe('Đại tướng');
+
+    // Reassign user to another rank then delete custom rank
+    $otherRank = Rank::where('name', 'Đại tá')->firstOrFail();
+    $this->actingAs($admin)->put(route('users.update', $createdUser), [
+        'name' => $createdUser->name,
+        'username' => $createdUser->username,
+        'role_id' => $viewerRole->id,
+        'rank_id' => $otherRank->id,
+        'is_active' => '1',
+    ])->assertRedirect(route('users.index'));
+
+    $this->actingAs($admin)
+        ->delete(route('ranks.destroy', $rank))
+        ->assertRedirect(route('ranks.index'));
+    expect(Rank::whereKey($rank->id)->exists())->toBeFalse();
 });

@@ -20,6 +20,8 @@ class StoreUserRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')],
             'password' => ['required', 'string', 'min:6', 'max:255'],
             'role_id' => ['required', 'integer', 'exists:roles,id'],
+            'position_id' => ['nullable', 'integer', 'exists:positions,id'],
+            'rank_id' => ['nullable', 'integer', 'exists:ranks,id'],
             'unit_id' => ['nullable', 'integer', 'exists:units,id'],
             'is_active' => ['nullable', 'boolean'],
             'expires_at' => ['nullable', 'date'],

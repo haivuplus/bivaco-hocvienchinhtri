@@ -1094,11 +1094,109 @@
         $modal.find('input[name="username"]').val($btn.data('username'));
         $modal.find('input[name="email"]').val($btn.data('email'));
         $modal.find('select[name="role_id"]').val($btn.data('role'));
+        setSelect2Option($modal.find('select[name="position_id"]'), $btn.data('position'), $btn.data('position-name'));
+        setSelect2Option($modal.find('select[name="rank_id"]'), $btn.data('rank'), $btn.data('rank-name'));
         setSelect2Option($modal.find('select[name="unit_id"]'), $btn.data('unit'), $btn.data('unit-name'));
         $modal.find('input[name="expires_at"]').val($btn.data('expires') || '');
         $modal.find('input[name="is_active"]').prop('checked', Boolean(Number($btn.data('active'))));
         $modal.find('input[name="password"]').val('');
         openModal($modal, this);
+    });
+
+    $(document).on('click', '.js-edit-position', function () {
+        var $btn = $(this);
+        var $modal = $('#js-edit-position-modal');
+        $modal.find('form').attr('action', $btn.data('action'));
+        $modal.find('input[name="name"]').val($btn.data('name'));
+        openModal($modal, this);
+    });
+
+    $(document).on('click', '.js-edit-rank', function () {
+        var $btn = $(this);
+        var $modal = $('#js-edit-rank-modal');
+        $modal.find('form').attr('action', $btn.data('action'));
+        $modal.find('input[name="name"]').val($btn.data('name'));
+        openModal($modal, this);
+    });
+
+    $(document).on('submit', '.js-quick-rank-form', function (e) {
+        e.preventDefault();
+        var $form = $(this);
+        if ($form.data('whSubmitting')) {
+            return;
+        }
+        $form.data('whSubmitting', true);
+
+        var $btn = $form.find('button[type="submit"]').first();
+        $btn.addClass('is-loading').prop('disabled', true);
+
+        $.ajax({
+            url: $form.attr('action'),
+            method: 'POST',
+            headers: {
+                Accept: 'application/json'
+            },
+            data: $form.serialize()
+        }).done(function (res) {
+            if (res && res.data && res.data.id) {
+                setSelect2Option($('#create_user_rank'), res.data.id, res.data.name);
+            }
+            $form[0].reset();
+            closeModal($form.closest('.wh-modal'));
+            if (window.toastr) {
+                window.toastr.success((res && res.message) || window.trans('Rank created successfully.'));
+            }
+        }).fail(function (xhr) {
+            var errors = xhr.responseJSON && xhr.responseJSON.errors;
+            var firstFieldError = errors && errors.name && errors.name[0];
+            var msg = firstFieldError || (xhr.responseJSON && xhr.responseJSON.message) || window.trans('Unable to create rank.');
+            if (window.toastr) {
+                window.toastr.error(msg);
+            }
+        }).always(function () {
+            $form.removeData('whSubmitting');
+            $btn.removeClass('is-loading').prop('disabled', false);
+        });
+    });
+
+    $(document).on('submit', '.js-quick-position-form', function (e) {
+        e.preventDefault();
+        var $form = $(this);
+        if ($form.data('whSubmitting')) {
+            return;
+        }
+        $form.data('whSubmitting', true);
+
+        var $btn = $form.find('button[type="submit"]').first();
+        $btn.addClass('is-loading').prop('disabled', true);
+
+        $.ajax({
+            url: $form.attr('action'),
+            method: 'POST',
+            headers: {
+                Accept: 'application/json'
+            },
+            data: $form.serialize()
+        }).done(function (res) {
+            if (res && res.data && res.data.id) {
+                setSelect2Option($('#create_user_position'), res.data.id, res.data.name);
+            }
+            $form[0].reset();
+            closeModal($form.closest('.wh-modal'));
+            if (window.toastr) {
+                window.toastr.success((res && res.message) || window.trans('Position created successfully.'));
+            }
+        }).fail(function (xhr) {
+            var errors = xhr.responseJSON && xhr.responseJSON.errors;
+            var firstFieldError = errors && errors.name && errors.name[0];
+            var msg = firstFieldError || (xhr.responseJSON && xhr.responseJSON.message) || window.trans('Unable to create position.');
+            if (window.toastr) {
+                window.toastr.error(msg);
+            }
+        }).always(function () {
+            $form.removeData('whSubmitting');
+            $btn.removeClass('is-loading').prop('disabled', false);
+        });
     });
 
     // Role Matrix Column Toggle

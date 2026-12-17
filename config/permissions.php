@@ -105,6 +105,26 @@ return [
         ],
     ],
     [
+        'name' => 'positions',
+        'description' => 'Positions',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View positions'],
+            ['name' => 'create', 'description' => 'Create positions'],
+            ['name' => 'edit', 'description' => 'Edit positions'],
+            ['name' => 'delete', 'description' => 'Delete positions'],
+        ],
+    ],
+    [
+        'name' => 'ranks',
+        'description' => 'Ranks',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View ranks'],
+            ['name' => 'create', 'description' => 'Create ranks'],
+            ['name' => 'edit', 'description' => 'Edit ranks'],
+            ['name' => 'delete', 'description' => 'Delete ranks'],
+        ],
+    ],
+    [
         'name' => 'roles',
         'description' => 'Roles & Permissions',
         'childs' => [

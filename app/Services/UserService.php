@@ -12,7 +12,7 @@ class UserService
     public function paginate(array $filters): LengthAwarePaginator
     {
         return User::query()
-            ->with(['role:id,name,label', 'unit:id,code,name'])
+            ->with(['role:id,name,label', 'position:id,name', 'rank:id,name', 'unit:id,code,name'])
             ->when($filters['search'] ?? null, function ($query, string $search) {
                 $query->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")
@@ -28,6 +28,8 @@ class UserService
                 }
             })
             ->when($filters['role_id'] ?? null, fn ($query, $roleId) => $query->where('role_id', $roleId))
+            ->when($filters['position_id'] ?? null, fn ($query, $positionId) => $query->where('position_id', $positionId))
+            ->when($filters['rank_id'] ?? null, fn ($query, $rankId) => $query->where('rank_id', $rankId))
             ->when(array_key_exists('is_active', $filters) && $filters['is_active'] !== null && $filters['is_active'] !== '', function ($query) use ($filters) {
                 $query->where('is_active', (bool) $filters['is_active']);
             })
@@ -44,6 +46,8 @@ class UserService
             'email' => $data['email'] ?? ($data['username'].'@warehouse.local'),
             'password' => Hash::make($data['password']),
             'role_id' => $data['role_id'],
+            'position_id' => ! empty($data['position_id']) ? $data['position_id'] : null,
+            'rank_id' => ! empty($data['rank_id']) ? $data['rank_id'] : null,
             'unit_id' => ! empty($data['unit_id']) ? $data['unit_id'] : null,
             'is_active' => (bool) ($data['is_active'] ?? true),
             'expires_at' => $data['expires_at'] ?? null,
@@ -63,6 +67,8 @@ class UserService
             'username' => $data['username'],
             'email' => $data['email'] ?? $user->email,
             'role_id' => $data['role_id'],
+            'position_id' => ! empty($data['position_id']) ? $data['position_id'] : null,
+            'rank_id' => ! empty($data['rank_id']) ? $data['rank_id'] : null,
             'unit_id' => ! empty($data['unit_id']) ? $data['unit_id'] : null,
             'is_active' => (bool) ($data['is_active'] ?? $user->is_active),
             'expires_at' => $data['expires_at'] ?? null,

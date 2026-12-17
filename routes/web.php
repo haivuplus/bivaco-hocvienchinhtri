@@ -7,6 +7,8 @@ use App\Http\Controllers\InventoryDiscrepancyController;
 use App\Http\Controllers\ItemCategoryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LookupController;
+use App\Http\Controllers\PositionController;
+use App\Http\Controllers\RankController;
 use App\Http\Controllers\ReceiptAdjustmentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
@@ -56,6 +58,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/item-categories', [LookupController::class, 'itemCategories'])
             ->middleware('permission:items.view,items.create,items.edit,item_categories.view')
             ->name('item-categories');
+        Route::get('/positions', [LookupController::class, 'positions'])
+            ->middleware('permission:users.view,users.create,users.edit,positions.view')
+            ->name('positions');
+        Route::get('/ranks', [LookupController::class, 'ranks'])
+            ->middleware('permission:users.view,users.create,users.edit,ranks.view')
+            ->name('ranks');
         Route::get('/transfer-issues', [LookupController::class, 'transferIssues'])
             ->middleware('permission:receipts.create,receipts.edit')
             ->name('transfer-issues');
@@ -137,6 +145,20 @@ Route::middleware('auth')->group(function () {
         Route::put('/{user}', [UserController::class, 'update'])->middleware('permission:users.edit')->name('update');
         Route::post('/{user}/toggle-status', [UserController::class, 'toggleStatus'])->middleware('permission:users.edit')->name('toggle-status');
         Route::delete('/{user}', [UserController::class, 'destroy'])->middleware('permission:users.delete')->name('destroy');
+    });
+
+    Route::prefix('positions')->name('positions.')->group(function () {
+        Route::get('/', [PositionController::class, 'index'])->middleware('permission:positions.view')->name('index');
+        Route::post('/', [PositionController::class, 'store'])->middleware('permission:positions.create')->name('store');
+        Route::put('/{position}', [PositionController::class, 'update'])->middleware('permission:positions.edit')->name('update');
+        Route::delete('/{position}', [PositionController::class, 'destroy'])->middleware('permission:positions.delete')->name('destroy');
+    });
+
+    Route::prefix('ranks')->name('ranks.')->group(function () {
+        Route::get('/', [RankController::class, 'index'])->middleware('permission:ranks.view')->name('index');
+        Route::post('/', [RankController::class, 'store'])->middleware('permission:ranks.create')->name('store');
+        Route::put('/{rank}', [RankController::class, 'update'])->middleware('permission:ranks.edit')->name('update');
+        Route::delete('/{rank}', [RankController::class, 'destroy'])->middleware('permission:ranks.delete')->name('destroy');
     });
 
     Route::prefix('roles')->name('roles.')->group(function () {

@@ -1,6 +1,6 @@
 @php
     $currentUser = auth()->user();
-    $currentUser?->loadMissing(['role:id,label', 'unit:id,name']);
+    $currentUser?->loadMissing(['role:id,label', 'position:id,name', 'rank:id,name', 'unit:id,name']);
 @endphp
 
 <header class="wh-topbar">
@@ -15,6 +15,12 @@
             <span class="wh-status-dot"></span>
             <span>{{ $currentUser?->name }}</span>
             <span class="wh-profile__sub">
+                @if ($currentUser?->rank)
+                    {{ $currentUser->rank->name }} •
+                @endif
+                @if ($currentUser?->position)
+                    {{ $currentUser->position->name }} •
+                @endif
                 {{ __($currentUser?->role?->label ?? 'User') }}
                 •
                 {{ $currentUser?->unit?->name ?? __('All units') }}

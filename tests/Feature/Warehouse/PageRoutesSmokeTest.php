@@ -12,11 +12,13 @@ use App\Models\StockIssue;
 use App\Models\StockReceipt;
 use App\Models\StockReceiptItem;
 use App\Models\Unit;
+use App\Models\UnitGroup;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\PositionSeeder;
 use Database\Seeders\RankSeeder;
 use Database\Seeders\RoleSeeder;
+use Database\Seeders\UnitGroupSeeder;
 use Database\Seeders\WarehouseDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -564,4 +566,102 @@ test('ranks seeder populates 17 military ranks and CRUD integrates with users cl
         ->delete(route('ranks.destroy', $rank))
         ->assertRedirect(route('ranks.index'));
     expect(Rank::whereKey($rank->id)->exists())->toBeFalse();
+});
+
+test('unit groups seeder populates 5 default groups and CRUD integrates with units cleanly', function () {
+    $this->seed([
+        PermissionSeeder::class,
+        RoleSeeder::class,
+        UnitGroupSeeder::class,
+    ]);
+
+    expect(UnitGroup::query()->count())->toBe(5)
+        ->and(UnitGroup::where('name', 'Tham mưu')->exists())->toBeTrue()
+        ->and(UnitGroup::where('name', 'Khác')->exists())->toBeTrue();
+
+    $adminRole = Role::where('name', 'system_admin')->firstOrFail();
+    $admin = User::factory()->create(['role_id' => $adminRole->id, 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->get(route('units.index'))
+        ->assertOk()
+        ->assertSee('unit-groups-section')
+        ->assertSee('js-create-unit-group-modal')
+        ->assertSee('js-edit-unit-group-modal')
+        ->assertSee('Tham mưu');
+
+    $this->actingAs($admin)
+        ->getJson(route('lookups.unit-groups', ['q' => 'Kỹ']))
+        ->assertOk()
+        ->assertJsonPath('error', false)
+        ->assertJsonCount(1, 'results');
+
+    // Quick-add JSON endpoint
+    $groupRes = $this->actingAs($admin)
+        ->postJson(route('unit-groups.store'), ['name' => 'Đào tạo'])
+        ->assertCreated()
+        ->assertJsonPath('error', false)
+        ->assertJsonPath('data.name', 'Đào tạo')
+        ->assertJsonPath('data.slug', 'dao-tao');
+
+    $group = UnitGroup::findOrFail((int) $groupRes->json('data.id'));
+
+    // Duplicate unit group name is rejected
+    $this->actingAs($admin)
+        ->postJson(route('unit-groups.store'), ['name' => 'Đào tạo'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name']);
+
+    // Assign group to a new unit and filter units by group
+    $this->actingAs($admin)->post(route('units.store'), [
+        'code' => 'DV77',
+        'name' => 'Kho Đào tạo Test',
+        'type' => 'warehouse',
+        'unit_group_id' => $group->id,
+        'costing_method' => 'fifo',
+        'is_active' => '1',
+    ])->assertRedirect(route('units.index'));
+
+    $createdUnit = Unit::where('code', 'DV77')->firstOrFail();
+    expect($createdUnit->unit_group_id)->toBe($group->id);
+
+    $this->actingAs($admin)
+        ->get(route('units.index', ['unit_group_id' => $group->id]))
+        ->assertOk()
+        ->assertSee('Kho Đào tạo Test');
+
+    // Cannot delete unit group assigned to a unit
+    $this->actingAs($admin)
+        ->delete(route('unit-groups.destroy', $group))
+        ->assertSessionHasErrors(['unit_group']);
+    expect(UnitGroup::whereKey($group->id)->exists())->toBeTrue();
+
+    // Update unit group name
+    $this->actingAs($admin)
+        ->put(route('unit-groups.update', $group), ['name' => 'Đào tạo sau ĐH'])
+        ->assertRedirect(route('units.index'));
+    expect($group->refresh()->name)->toBe('Đào tạo sau ĐH');
+
+    // Reassign unit to another group then delete custom group
+    $otherGroup = UnitGroup::where('name', 'Khác')->firstOrFail();
+    $this->actingAs($admin)->put(route('units.update', $createdUnit), [
+        'code' => $createdUnit->code,
+        'name' => $createdUnit->name,
+        'type' => 'warehouse',
+        'unit_group_id' => $otherGroup->id,
+        'costing_method' => 'fifo',
+        'is_active' => '1',
+    ])->assertRedirect(route('units.index'));
+
+    $this->actingAs($admin)
+        ->delete(route('unit-groups.destroy', $group))
+        ->assertRedirect(route('units.index'));
+    expect(UnitGroup::whereKey($group->id)->exists())->toBeFalse();
+
+    // Non-admin viewer cannot create unit groups
+    $viewerRole = Role::where('name', 'viewer')->firstOrFail();
+    $viewer = User::factory()->create(['role_id' => $viewerRole->id, 'is_active' => true]);
+    $this->actingAs($viewer)
+        ->postJson(route('unit-groups.store'), ['name' => 'Unauthorized Group'])
+        ->assertForbidden();
 });

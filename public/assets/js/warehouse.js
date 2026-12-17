@@ -1012,6 +1012,7 @@
         if (!$typeSelect.val()) {
             $typeSelect.val('warehouse');
         }
+        setSelect2Option($modal.find('select[name="unit_group_id"]'), $btn.data('group'), $btn.data('group-name'));
         $modal.find('input[name="manager_name"]').val($btn.data('manager'));
         $modal.find('select[name="costing_method"]').val($btn.data('costing'));
         $modal.find('input[name="is_active"]').prop('checked', Boolean(Number($btn.data('active'))));
@@ -1154,6 +1155,54 @@
             var errors = xhr.responseJSON && xhr.responseJSON.errors;
             var firstFieldError = errors && errors.name && errors.name[0];
             var msg = firstFieldError || (xhr.responseJSON && xhr.responseJSON.message) || window.trans('Unable to create rank.');
+            if (window.toastr) {
+                window.toastr.error(msg);
+            }
+        }).always(function () {
+            $form.removeData('whSubmitting');
+            $btn.removeClass('is-loading').prop('disabled', false);
+        });
+    });
+
+    $(document).on('click', '.js-edit-unit-group', function () {
+        var $btn = $(this);
+        var $modal = $('#js-edit-unit-group-modal');
+        $modal.find('form').attr('action', $btn.data('action'));
+        $modal.find('input[name="name"]').val($btn.data('name'));
+        openModal($modal, this);
+    });
+
+    $(document).on('submit', '.js-quick-unit-group-form', function (e) {
+        e.preventDefault();
+        var $form = $(this);
+        if ($form.data('whSubmitting')) {
+            return;
+        }
+        $form.data('whSubmitting', true);
+
+        var $btn = $form.find('button[type="submit"]').first();
+        $btn.addClass('is-loading').prop('disabled', true);
+
+        $.ajax({
+            url: $form.attr('action'),
+            method: 'POST',
+            headers: {
+                Accept: 'application/json'
+            },
+            data: $form.serialize()
+        }).done(function (res) {
+            if (res && res.data && res.data.id) {
+                setSelect2Option($('#create_unit_group_id'), res.data.id, res.data.name);
+            }
+            $form[0].reset();
+            closeModal($form.closest('.wh-modal'));
+            if (window.toastr) {
+                window.toastr.success((res && res.message) || window.trans('Unit group created successfully.'));
+            }
+        }).fail(function (xhr) {
+            var errors = xhr.responseJSON && xhr.responseJSON.errors;
+            var firstFieldError = errors && errors.name && errors.name[0];
+            var msg = firstFieldError || (xhr.responseJSON && xhr.responseJSON.message) || window.trans('Unable to create unit group.');
             if (window.toastr) {
                 window.toastr.error(msg);
             }

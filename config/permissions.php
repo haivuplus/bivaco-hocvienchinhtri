@@ -74,6 +74,16 @@ return [
         ],
     ],
     [
+        'name' => 'unit_groups',
+        'description' => 'Unit Groups',
+        'childs' => [
+            ['name' => 'view', 'description' => 'View unit groups'],
+            ['name' => 'create', 'description' => 'Create unit groups'],
+            ['name' => 'edit', 'description' => 'Edit unit groups'],
+            ['name' => 'delete', 'description' => 'Delete unit groups'],
+        ],
+    ],
+    [
         'name' => 'items',
         'description' => 'Catalog Items',
         'childs' => [

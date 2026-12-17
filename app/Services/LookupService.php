@@ -10,6 +10,7 @@ use App\Models\Position;
 use App\Models\Rank;
 use App\Models\StockIssue;
 use App\Models\Unit;
+use App\Models\UnitGroup;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -208,6 +209,32 @@ class LookupService
     }
 
     /**
+     * Paginated unit groups lookup for Select2 AJAX.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public function searchUnitGroups(array $params): array
+    {
+        $search = trim((string) ($params['q'] ?? ''));
+        $page = max(1, (int) ($params['page'] ?? 1));
+
+        $paginator = UnitGroup::query()
+            ->select(['id', 'name'])
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->orderBy('id')
+            ->simplePaginate(self::PER_PAGE, ['*'], 'page', $page);
+
+        return [
+            'results' => collect($paginator->items())->map(fn (UnitGroup $group) => [
+                'id' => $group->id,
+                'text' => $group->name,
+            ])->values()->all(),
+            'pagination' => ['more' => $paginator->hasMorePages()],
+        ];
+    }
+
+    /**
      * Paginated internal transfer issue vouchers lookup for Select2 AJAX.
      *
      * @param  array<string, mixed>  $params
@@ -388,6 +415,36 @@ class LookupService
             ->first();
 
         return $rank ? collect([$rank]) : collect();
+    }
+
+    /**
+     * Resolve only currently selected / fallback unit group for Blade initial rendering.
+     *
+     * @return Collection<int, UnitGroup>
+     */
+    public function selectedUnitGroups(mixed $selectedId = null, bool $fallbackFirst = false): Collection
+    {
+        if (is_numeric($selectedId)) {
+            $group = UnitGroup::query()
+                ->select(['id', 'name'])
+                ->where('id', (int) $selectedId)
+                ->first();
+
+            if ($group) {
+                return collect([$group]);
+            }
+        }
+
+        if (! $fallbackFirst) {
+            return collect();
+        }
+
+        $first = UnitGroup::query()
+            ->select(['id', 'name'])
+            ->orderBy('id')
+            ->first();
+
+        return $first ? collect([$first]) : collect();
     }
 
     /**

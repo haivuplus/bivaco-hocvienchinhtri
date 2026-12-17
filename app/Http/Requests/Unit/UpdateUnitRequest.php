@@ -21,6 +21,7 @@ class UpdateUnitRequest extends FormRequest
             'code' => ['required', 'string', 'max:30', Rule::unique('units', 'code')->ignore($unit?->id)],
             'name' => ['required', 'string', 'max:150'],
             'type' => ['required', Rule::in([UnitType::Warehouse->value])],
+            'unit_group_id' => ['nullable', 'integer', 'exists:unit_groups,id'],
             'manager_name' => ['nullable', 'string', 'max:120'],
             'costing_method' => ['required', Rule::in(['fifo', 'weighted_average'])],
             'is_active' => ['nullable', 'boolean'],

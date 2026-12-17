@@ -8,7 +8,16 @@
 @section('content')
     @if (has_permission('units.create'))
         <section class="wh-card">
-            <h2 class="wh-card__title">{{ __('Add New Unit / Warehouse') }}</h2>
+            <div class="wh-card__head">
+                <h2 class="wh-card__title">{{ __('Add New Unit / Warehouse') }}</h2>
+                @if (has_permission('unit_groups.create'))
+                    <button type="button"
+                            class="wh-btn wh-btn--secondary wh-btn--sm js-open-modal"
+                            data-modal-target="#js-create-unit-group-modal">
+                        + {{ __('Add Unit Group') }}
+                    </button>
+                @endif
+            </div>
             <form method="POST" action="{{ route('units.store') }}">
                 @csrf
                 <div class="wh-form-grid wh-form-grid--3">
@@ -25,6 +34,20 @@
                         <select id="create_unit_type" name="type" required>
                             @foreach ($unitTypes as $type)
                                 <option value="{{ $type->value }}" @selected(old('type', 'warehouse') === $type->value)>{{ $type->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="wh-field">
+                        <label for="create_unit_group_id">{{ __('Unit Group') }}</label>
+                        <select id="create_unit_group_id"
+                                name="unit_group_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.unit-groups') }}"
+                                data-placeholder="{{ __('Select unit group') }}"
+                                data-allow-clear="true">
+                            <option value="">{{ __('Select unit group') }}</option>
+                            @foreach ($unitGroups as $group)
+                                <option value="{{ $group->id }}" @selected((int) old('unit_group_id', $unitGroups->first()?->id) === $group->id)>{{ $group->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -70,6 +93,20 @@
                     @endforeach
                 </select>
             </div>
+            <div class="wh-field">
+                <label for="unit_filter_group_id">{{ __('Unit Group') }}</label>
+                <select id="unit_filter_group_id"
+                        name="unit_group_id"
+                        class="js-select2-ajax"
+                        data-ajax-url="{{ route('lookups.unit-groups') }}"
+                        data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
+                    <option value="">{{ __('All') }}</option>
+                    @foreach ($filterUnitGroups as $group)
+                        <option value="{{ $group->id }}" @selected((string) ($filters['unit_group_id'] ?? '') === (string) $group->id)>{{ $group->name }}</option>
+                    @endforeach
+                </select>
+            </div>
             <div class="wh-field wh-field--actions">
                 <button type="submit" class="wh-btn wh-btn--secondary">{{ __('Filter') }}</button>
             </div>
@@ -82,6 +119,7 @@
                         <th>{{ __('Code') }}</th>
                         <th>{{ __('Unit Name') }}</th>
                         <th>{{ __('Type') }}</th>
+                        <th>{{ __('Unit Group') }}</th>
                         <th>{{ __('Costing Method') }}</th>
                         <th>{{ __('Manager') }}</th>
                         <th class="wh-table__num">{{ __('Vouchers') }}</th>
@@ -96,6 +134,7 @@
                             <td><strong class="wh-code">{{ $unit->code }}</strong></td>
                             <td>{{ $unit->name }}</td>
                             <td>{{ $unit->type?->label() }}</td>
+                            <td>{{ $unit->group?->name ?? '—' }}</td>
                             <td><span class="wh-tag wh-tag--blue">{{ $unit->costing_method?->label() }}</span></td>
                             <td>{{ $unit->manager_name ?: '—' }}</td>
                             <td class="wh-table__num">{{ $unit->receipts_count + $unit->issues_count }}</td>
@@ -116,6 +155,8 @@
                                                 data-code="{{ $unit->code }}"
                                                 data-name="{{ $unit->name }}"
                                                 data-type="{{ $unit->type?->value }}"
+                                                data-group="{{ $unit->unit_group_id }}"
+                                                data-group-name="{{ $unit->group?->name }}"
                                                 data-manager="{{ $unit->manager_name }}"
                                                 data-costing="{{ $unit->costing_method?->value }}"
                                                 data-active="{{ $unit->is_active ? 1 : 0 }}">
@@ -134,7 +175,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="wh-muted">{{ __('No units found.') }}</td>
+                            <td colspan="10" class="wh-muted">{{ __('No units found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -146,6 +187,77 @@
             {{ $units->links() }}
         </div>
     </section>
+
+    @if (has_permission(['unit_groups.view', 'unit_groups.create', 'unit_groups.edit', 'unit_groups.delete']))
+        <section class="wh-card" id="unit-groups-section">
+            <h2 class="wh-card__title">{{ __('Unit Groups') }}</h2>
+
+            @if (has_permission('unit_groups.create'))
+                <form method="POST" action="{{ route('unit-groups.store') }}" class="wh-filter-bar">
+                    @csrf
+                    <div class="wh-field">
+                        <label for="inline_unit_group_name" class="wh-required">{{ __('Unit Group Name') }}</label>
+                        <input id="inline_unit_group_name" type="text" name="name" maxlength="120" autocomplete="off" required placeholder="{{ __('Enter unit group name') }}">
+                    </div>
+                    <div class="wh-field wh-field--actions">
+                        <button type="submit" class="wh-btn">{{ __('Add Unit Group') }}</button>
+                    </div>
+                </form>
+            @endif
+
+            @if ($groupRecords)
+                <div class="wh-table-scroll">
+                    <table class="wh-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('Unit Group Name') }}</th>
+                                <th>{{ __('Slug') }}</th>
+                                <th class="wh-table__num">{{ __('Unit Count') }}</th>
+                                <th>{{ __('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($groupRecords as $group)
+                                <tr>
+                                    <td><strong>{{ $group->name }}</strong></td>
+                                    <td><code class="wh-code">{{ $group->slug }}</code></td>
+                                    <td class="wh-table__num">{{ format_qty($group->units_count) }}</td>
+                                    <td>
+                                        <div class="wh-table__actions">
+                                            @if (has_permission('unit_groups.edit'))
+                                                <button type="button"
+                                                        class="wh-btn wh-btn--secondary wh-btn--sm js-edit-unit-group"
+                                                        data-action="{{ route('unit-groups.update', $group) }}"
+                                                        data-name="{{ $group->name }}">
+                                                    {{ __('Edit') }}
+                                                </button>
+                                            @endif
+                                            @if (has_permission('unit_groups.delete'))
+                                                <form method="POST" action="{{ route('unit-groups.destroy', $group) }}" class="wh-inline-form js-confirm-submit" data-confirm="{{ __('Delete this unit group?') }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="wh-btn wh-btn--danger wh-btn--sm">{{ __('Delete') }}</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="wh-muted">{{ __('No unit groups found.') }}</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="wh-pagination">
+                    <div>{{ __('Showing :from–:to of :total', ['from' => $groupRecords->firstItem() ?? 0, 'to' => $groupRecords->lastItem() ?? 0, 'total' => $groupRecords->total()]) }}</div>
+                    {{ $groupRecords->fragment('unit-groups-section')->links() }}
+                </div>
+            @endif
+        </section>
+    @endif
 
     <div class="wh-modal" id="js-edit-unit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-unit-modal-title">
         <div class="wh-modal__dialog">
@@ -165,6 +277,17 @@
                             @foreach ($unitTypes as $type)
                                 <option value="{{ $type->value }}">{{ $type->label() }}</option>
                             @endforeach
+                        </select>
+                    </div>
+                    <div class="wh-field">
+                        <label for="edit_unit_group_id">{{ __('Unit Group') }}</label>
+                        <select id="edit_unit_group_id"
+                                name="unit_group_id"
+                                class="js-select2-ajax"
+                                data-ajax-url="{{ route('lookups.unit-groups') }}"
+                                data-placeholder="{{ __('Select unit group') }}"
+                                data-allow-clear="true">
+                            <option value="">{{ __('Select unit group') }}</option>
                         </select>
                     </div>
                     <div class="wh-field"><label for="edit_unit_manager">{{ __('Manager') }}</label><input id="edit_unit_manager" type="text" name="manager_name"></div>
@@ -189,4 +312,49 @@
             </form>
         </div>
     </div>
+
+    @if (has_permission('unit_groups.create'))
+        <div class="wh-modal" id="js-create-unit-group-modal" role="dialog" aria-modal="true" aria-labelledby="create-unit-group-modal-title">
+            <div class="wh-modal__dialog wh-modal__dialog--sm">
+                <div class="wh-modal__head">
+                    <h3 id="create-unit-group-modal-title" class="wh-modal__title">{{ __('Add Unit Group') }}</h3>
+                    <button type="button" class="wh-modal__close js-close-modal" aria-label="{{ __('Close') }}">&times;</button>
+                </div>
+                <form method="POST" action="{{ route('unit-groups.store') }}" class="js-quick-unit-group-form">
+                    @csrf
+                    <div class="wh-field">
+                        <label for="quick_unit_group_name" class="wh-required">{{ __('Unit Group Name') }}</label>
+                        <input id="quick_unit_group_name" type="text" name="name" maxlength="120" autocomplete="off" required placeholder="{{ __('Enter unit group name') }}">
+                    </div>
+                    <div class="wh-actionbar">
+                        <button type="submit" class="wh-btn">{{ __('Add Unit Group') }}</button>
+                        <button type="button" class="wh-btn wh-btn--secondary js-close-modal">{{ __('Cancel') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    @if (has_permission('unit_groups.edit'))
+        <div class="wh-modal" id="js-edit-unit-group-modal" role="dialog" aria-modal="true" aria-labelledby="edit-unit-group-modal-title">
+            <div class="wh-modal__dialog wh-modal__dialog--sm">
+                <div class="wh-modal__head">
+                    <h3 id="edit-unit-group-modal-title" class="wh-modal__title">{{ __('Edit Unit Group') }}</h3>
+                    <button type="button" class="wh-modal__close js-close-modal" aria-label="{{ __('Close') }}">&times;</button>
+                </div>
+                <form method="POST" action="#">
+                    @csrf
+                    @method('PUT')
+                    <div class="wh-field">
+                        <label for="edit_unit_group_name" class="wh-required">{{ __('Unit Group Name') }}</label>
+                        <input id="edit_unit_group_name" type="text" name="name" maxlength="120" autocomplete="off" required placeholder="{{ __('Enter unit group name') }}">
+                    </div>
+                    <div class="wh-actionbar">
+                        <button type="submit" class="wh-btn">{{ __('Save Changes') }}</button>
+                        <button type="button" class="wh-btn wh-btn--secondary js-close-modal">{{ __('Cancel') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 @endsection

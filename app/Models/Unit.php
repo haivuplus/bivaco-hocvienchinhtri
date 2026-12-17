@@ -7,6 +7,7 @@ use App\Enums\UnitType;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Unit extends Model
@@ -15,6 +16,7 @@ class Unit extends Model
         'code',
         'name',
         'type',
+        'unit_group_id',
         'manager_name',
         'costing_method',
         'is_active',
@@ -43,6 +45,11 @@ class Unit extends Model
         }
 
         return $query;
+    }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(UnitGroup::class, 'unit_group_id');
     }
 
     public function users(): HasMany

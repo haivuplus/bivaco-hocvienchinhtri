@@ -14,6 +14,7 @@ class UnitService
     {
         return Unit::query()
             ->accessibleBy($user)
+            ->with('group:id,name')
             ->when($filters['search'] ?? null, function ($query, string $search) {
                 $query->where(function ($sub) use ($search) {
                     $sub->where('code', 'like', "%{$search}%")
@@ -22,6 +23,7 @@ class UnitService
                 });
             })
             ->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('type', $type))
+            ->when($filters['unit_group_id'] ?? null, fn ($query, $groupId) => $query->where('unit_group_id', $groupId))
             ->withCount(['receipts', 'issues'])
             ->withSum('stocks as total_stock_qty', 'on_hand_qty')
             ->orderBy('code')

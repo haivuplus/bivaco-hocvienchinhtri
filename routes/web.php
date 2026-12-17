@@ -15,6 +15,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StockIssueController;
 use App\Http\Controllers\StockReceiptController;
 use App\Http\Controllers\UnitController;
+use App\Http\Controllers\UnitGroupController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +65,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/ranks', [LookupController::class, 'ranks'])
             ->middleware('permission:users.view,users.create,users.edit,ranks.view')
             ->name('ranks');
+        Route::get('/unit-groups', [LookupController::class, 'unitGroups'])
+            ->middleware('permission:units.view,units.create,units.edit,unit_groups.view')
+            ->name('unit-groups');
         Route::get('/transfer-issues', [LookupController::class, 'transferIssues'])
             ->middleware('permission:receipts.create,receipts.edit')
             ->name('transfer-issues');
@@ -124,6 +128,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [UnitController::class, 'store'])->middleware('permission:units.create')->name('store');
         Route::put('/{unit}', [UnitController::class, 'update'])->middleware('permission:units.edit')->name('update');
         Route::delete('/{unit}', [UnitController::class, 'destroy'])->middleware('permission:units.delete')->name('destroy');
+    });
+
+    Route::prefix('unit-groups')->name('unit-groups.')->group(function () {
+        Route::post('/', [UnitGroupController::class, 'store'])->middleware('permission:unit_groups.create')->name('store');
+        Route::put('/{unitGroup}', [UnitGroupController::class, 'update'])->middleware('permission:unit_groups.edit')->name('update');
+        Route::delete('/{unitGroup}', [UnitGroupController::class, 'destroy'])->middleware('permission:unit_groups.delete')->name('destroy');
     });
 
     Route::prefix('items')->name('items.')->group(function () {

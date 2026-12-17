@@ -7,6 +7,8 @@ use App\Enums\UnitType;
 use App\Http\Requests\Unit\StoreUnitRequest;
 use App\Http\Requests\Unit\UpdateUnitRequest;
 use App\Models\Unit;
+use App\Services\LookupService;
+use App\Services\UnitGroupService;
 use App\Services\UnitService;
 use App\Services\WarehouseCodeGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -18,17 +20,33 @@ class UnitController extends Controller
     public function __construct(
         private UnitService $unitService,
         private WarehouseCodeGenerator $codeGenerator,
+        private LookupService $lookupService,
+        private UnitGroupService $unitGroupService,
     ) {}
 
     public function index(Request $request): View
     {
-        $filters = $request->only(['search', 'type']);
+        $filters = $request->only(['search', 'type', 'unit_group_id']);
         $units = $this->unitService->paginate($filters, $request->user());
         $nextCode = $this->codeGenerator->next('units', 'DV', 2);
         $unitTypes = UnitType::selectable();
         $costingMethods = CostingMethod::unitDefaults();
+        $unitGroups = $this->lookupService->selectedUnitGroups(old('unit_group_id'), true);
+        $filterUnitGroups = $this->lookupService->selectedUnitGroups($filters['unit_group_id'] ?? null);
+        $groupRecords = has_permission(['unit_groups.view', 'unit_groups.create', 'unit_groups.edit', 'unit_groups.delete'])
+            ? $this->unitGroupService->paginate(10)
+            : null;
 
-        return view('warehouse.units.index', compact('units', 'filters', 'nextCode', 'unitTypes', 'costingMethods'));
+        return view('warehouse.units.index', compact(
+            'units',
+            'filters',
+            'nextCode',
+            'unitTypes',
+            'costingMethods',
+            'unitGroups',
+            'filterUnitGroups',
+            'groupRecords',
+        ));
     }
 
     public function store(StoreUnitRequest $request): RedirectResponse

@@ -100,6 +100,26 @@ class StockReceiptController extends Controller
         return view('warehouse.receipts.show', compact('receipt', 'isLocked'));
     }
 
+    public function print(Request $request, StockReceipt $receipt): View
+    {
+        if (! $request->user()->canAccessUnit($receipt->unit_id)) {
+            abort(403);
+        }
+
+        $receipt->load([
+            'unit:id,code,name,unit_group_id,manager_name,costing_method',
+            'unit.group:id,name',
+            'sourceIssue:id,code,issue_date,unit_id',
+            'sourceIssue.unit:id,name',
+            'creator:id,name',
+            'items.item:id,code,name,unit_of_measure',
+        ]);
+
+        $autoPrint = $request->boolean('autoprint');
+
+        return view('warehouse.receipts.print', compact('receipt', 'autoPrint'));
+    }
+
     public function edit(Request $request, StockReceipt $receipt): View|RedirectResponse
     {
         if (! $request->user()->canAccessUnit($receipt->unit_id)) {

@@ -1322,5 +1322,9 @@
         if (typeof window.Fancybox !== 'undefined') {
             window.Fancybox.bind('[data-fancybox="receipt-docs"]', {});
         }
+
+        if ($('.js-auto-print').length) {
+            window.print();
+        }
     });
 })(jQuery);

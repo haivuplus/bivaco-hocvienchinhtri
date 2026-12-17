@@ -160,3 +160,59 @@ test('receipt source document image upload validates security and serves authori
         'attachments' => [$malicious],
     ])->assertSessionHasErrors('attachments.0');
 });
+
+test('receipt print route renders C30-HD form cleanly and enforces print permission and unit scope', function () {
+    $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+
+    $adminRole = Role::where('name', 'system_admin')->firstOrFail();
+    $admin = User::factory()->create(['name' => 'Người lập Test', 'role_id' => $adminRole->id, 'is_active' => true]);
+
+    $unitA = Unit::create(['code' => 'DV01', 'name' => 'Kho Tham mưu - Thông tin', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
+    $unitB = Unit::create(['code' => 'DV02', 'name' => 'Kho Hậu cần', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
+
+    $keeperRole = Role::where('name', 'warehouse_keeper')->firstOrFail();
+    $keeperB = User::factory()->create(['role_id' => $keeperRole->id, 'unit_id' => $unitB->id, 'is_active' => true]);
+
+    $viewerRole = Role::where('name', 'viewer')->firstOrFail();
+    $viewer = User::factory()->create(['role_id' => $viewerRole->id, 'is_active' => true]);
+
+    $cat = ItemCategory::create(['name' => 'Văn phòng phẩm', 'slug' => 'van-phong-pham']);
+    $item = Item::create(['code' => 'HH001', 'name' => 'Giấy A4 Double A', 'item_category_id' => $cat->id, 'unit_of_measure' => 'Ram', 'min_stock' => 10]);
+
+    $receipt = app(StockReceiptService::class)->create([
+        'unit_id' => $unitA->id,
+        'receipt_date' => '2026-12-17',
+        'reason' => ReceiptReason::SelfPurchase->value,
+        'source_doc_type' => ReceiptSourceType::Invoice->value,
+        'source_doc_no' => 'HD-0001',
+        'items' => [['item_id' => $item->id, 'qty' => 100, 'unit_price' => 85000, 'vat_rate' => 8]],
+    ], [], $admin);
+
+    // Receipts list renders Print button pointing to C30-HD route
+    $this->actingAs($admin)
+        ->get(route('receipts.index'))
+        ->assertOk()
+        ->assertSee(route('receipts.print', $receipt));
+
+    // Printable C30-HD view includes exact form metadata, line items, and Vietnamese total in words
+    $this->actingAs($admin)
+        ->get(route('receipts.print', $receipt))
+        ->assertOk()
+        ->assertSee('Mẫu số: C30-HD')
+        ->assertSee('PHIẾU NHẬP KHO')
+        ->assertSee('HỌC VIỆN CHÍNH TRỊ')
+        ->assertSee($receipt->code)
+        ->assertSee('Kho Tham mưu - Thông tin')
+        ->assertSee('Giấy A4 Double A')
+        ->assertSee('9,180,000')
+        ->assertSee('Chín triệu một trăm tám mươi nghìn đồng')
+        ->assertSee('Đóng dấu treo Học viện Chính trị');
+
+    expect(money_in_words_vi(0))->toBe('Không đồng')
+        ->and(money_in_words_vi(105000))->toBe('Một trăm linh năm nghìn đồng')
+        ->and(money_in_words_vi(21500))->toBe('Hai mươi mốt nghìn năm trăm đồng');
+
+    // Unit-scoped user cannot print another unit's receipt; viewer lacks receipts.print permission
+    $this->actingAs($keeperB)->get(route('receipts.print', $receipt))->assertForbidden();
+    $this->actingAs($viewer)->get(route('receipts.print', $receipt))->assertForbidden();
+});

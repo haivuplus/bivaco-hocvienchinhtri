@@ -129,6 +129,9 @@
                             <td>
                                 <div class="wh-table__actions">
                                     <a href="{{ route('receipts.show', $receipt) }}" class="wh-btn wh-btn--secondary wh-btn--sm">{{ __('Details') }}</a>
+                                    @if (has_permission('receipts.print'))
+                                        <a href="{{ route('receipts.print', $receipt) }}" target="_blank" rel="noopener" class="wh-btn wh-btn--secondary wh-btn--sm">{{ __('Print') }}</a>
+                                    @endif
                                     @if (! $isLocked && ! $receipt->isCancelled())
                                         @if (has_permission('receipts.edit'))
                                             <a href="{{ route('receipts.edit', $receipt) }}" class="wh-btn wh-btn--secondary wh-btn--sm">{{ __('Edit') }}</a>

@@ -194,6 +194,85 @@ if (! function_exists('format_unit_price')) {
     }
 }
 
+if (! function_exists('money_in_words_vi')) {
+    /**
+     * Convert a VND integer amount into Vietnamese words for accounting vouchers.
+     */
+    function money_in_words_vi(int|float|string|null $amount): string
+    {
+        $number = (int) round((float) normalize_numeric_input($amount ?? 0));
+        if ($number === 0) {
+            return 'Không đồng';
+        }
+
+        $isNegative = $number < 0;
+        $number = abs($number);
+
+        $digits = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+        $scales = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
+
+        $readTriplet = static function (int $triplet, bool $isLeading) use ($digits): string {
+            $hundreds = intdiv($triplet, 100);
+            $tens = intdiv($triplet % 100, 10);
+            $ones = $triplet % 10;
+            $parts = [];
+
+            if (! $isLeading || $hundreds > 0) {
+                $parts[] = $digits[$hundreds].' trăm';
+            }
+
+            if ($tens > 1) {
+                $parts[] = $digits[$tens].' mươi';
+                if ($ones === 1) {
+                    $parts[] = 'mốt';
+                } elseif ($ones === 5) {
+                    $parts[] = 'lăm';
+                } elseif ($ones > 0) {
+                    $parts[] = $digits[$ones];
+                }
+            } elseif ($tens === 1) {
+                $parts[] = 'mười';
+                if ($ones === 5) {
+                    $parts[] = 'lăm';
+                } elseif ($ones > 0) {
+                    $parts[] = $digits[$ones];
+                }
+            } elseif ($ones > 0) {
+                if (! $isLeading || $hundreds > 0) {
+                    $parts[] = 'linh';
+                }
+                $parts[] = $digits[$ones];
+            }
+
+            return implode(' ', $parts);
+        };
+
+        $groups = [];
+        while ($number > 0) {
+            $groups[] = $number % 1000;
+            $number = intdiv($number, 1000);
+        }
+
+        $chunks = [];
+        $topIndex = count($groups) - 1;
+        for ($i = $topIndex; $i >= 0; $i--) {
+            $triplet = $groups[$i];
+            if ($triplet === 0) {
+                continue;
+            }
+
+            $text = $readTriplet($triplet, $i === $topIndex);
+            $scale = $scales[$i] ?? '';
+            $chunks[] = trim($text.' '.$scale);
+        }
+
+        $result = ($isNegative ? 'Âm ' : '').implode(' ', $chunks).' đồng';
+
+        return mb_strtoupper(mb_substr($result, 0, 1, 'UTF-8'), 'UTF-8')
+            .mb_substr($result, 1, null, 'UTF-8');
+    }
+}
+
 
 if ( ! function_exists('get_version')) {
     /**

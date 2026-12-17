@@ -78,6 +78,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [StockReceiptController::class, 'store'])->middleware('permission:receipts.create')->name('store');
         Route::get('/lookup-issue/{issue}', [StockReceiptController::class, 'lookupSourceIssue'])->middleware('permission:receipts.create,receipts.edit')->name('lookup-issue');
         Route::get('/{receipt}', [StockReceiptController::class, 'show'])->middleware('permission:receipts.view')->name('show');
+        Route::get('/{receipt}/print', [StockReceiptController::class, 'print'])->middleware('permission:receipts.print')->name('print');
         Route::get('/{receipt}/edit', [StockReceiptController::class, 'edit'])->middleware('permission:receipts.edit')->name('edit');
         Route::put('/{receipt}', [StockReceiptController::class, 'update'])->middleware('permission:receipts.edit')->name('update');
         Route::post('/{receipt}/cancel', [StockReceiptController::class, 'cancel'])->middleware('permission:receipts.cancel')->name('cancel');

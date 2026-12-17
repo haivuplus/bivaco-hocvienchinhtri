@@ -29,10 +29,10 @@
             <h2 class="wh-card__title">{{ __('Voucher Information') }}</h2>
             <div class="wh-table__actions wh-no-print">
                 @if (has_permission('receipts.print'))
-                    <button type="button" class="wh-btn wh-btn--secondary wh-btn--sm js-print-page">
+                    <a href="{{ route('receipts.print', $receipt) }}" target="_blank" rel="noopener" class="wh-btn wh-btn--secondary wh-btn--sm">
                         <i class="material-icons-outlined">print</i>
                         <span>{{ __('Print Voucher') }}</span>
-                    </button>
+                    </a>
                 @endif
                 @if (! $isLocked && ! $receipt->isCancelled())
                     @if (has_permission('receipts.edit'))

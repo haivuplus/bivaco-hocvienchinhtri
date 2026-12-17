@@ -85,6 +85,26 @@ class StockIssueController extends Controller
         return view('warehouse.issues.show', compact('issue'));
     }
 
+    public function print(Request $request, StockIssue $issue): View
+    {
+        if (! $request->user()->canAccessUnit($issue->unit_id)) {
+            abort(403);
+        }
+
+        $issue->load([
+            'unit:id,code,name,unit_group_id,department_id,manager_name,costing_method',
+            'unit.group:id,name',
+            'unit.department:id,name',
+            'destinationUnit:id,name',
+            'creator:id,name',
+            'allocations.item:id,code,name,unit_of_measure',
+        ]);
+
+        $autoPrint = $request->boolean('autoprint');
+
+        return view('warehouse.issues.print', compact('issue', 'autoPrint'));
+    }
+
     public function cancel(CancelStockIssueRequest $request, StockIssue $issue): RedirectResponse
     {
         $this->issueService->cancel($issue, $request->validated('cancel_reason'), $request->user());

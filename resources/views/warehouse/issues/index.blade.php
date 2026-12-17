@@ -316,6 +316,9 @@
                                     <td rowspan="{{ $rowCount }}">
                                         <div class="wh-table__actions">
                                             <a href="{{ route('issues.show', $issue) }}" class="wh-btn wh-btn--secondary wh-btn--sm">{{ __('Details') }}</a>
+                                            @if (has_permission('issues.print'))
+                                                <a href="{{ route('issues.print', $issue) }}" target="_blank" rel="noopener" class="wh-btn wh-btn--secondary wh-btn--sm">{{ __('Print') }}</a>
+                                            @endif
                                             @if (! $issue->isCancelled() && has_permission('issues.cancel'))
                                                 <button type="button"
                                                         class="wh-btn wh-btn--danger wh-btn--sm js-open-cancel-modal"
@@ -335,7 +338,14 @@
                                 <td>{{ $issue->unit?->name }}</td>
                                 <td colspan="5" class="wh-muted">—</td>
                                 <td><span class="wh-tag wh-tag--{{ $issue->status?->badgeClass() }}">{{ $issue->status?->label() }}</span></td>
-                                <td><a href="{{ route('issues.show', $issue) }}" class="wh-btn wh-btn--secondary wh-btn--sm">{{ __('Details') }}</a></td>
+                                <td>
+                                    <div class="wh-table__actions">
+                                        <a href="{{ route('issues.show', $issue) }}" class="wh-btn wh-btn--secondary wh-btn--sm">{{ __('Details') }}</a>
+                                        @if (has_permission('issues.print'))
+                                            <a href="{{ route('issues.print', $issue) }}" target="_blank" rel="noopener" class="wh-btn wh-btn--secondary wh-btn--sm">{{ __('Print') }}</a>
+                                        @endif
+                                    </div>
+                                </td>
                             </tr>
                         @endforelse
                     @empty

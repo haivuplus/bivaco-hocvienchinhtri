@@ -178,3 +178,62 @@ test('duplicate items are rejected on goods issue creation, preview, and item lo
         ],
     ], $admin))->toThrow(ValidationException::class);
 });
+
+test('issue print route renders C31-HD form cleanly and enforces print permission and unit scope', function () {
+    $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+
+    $adminRole = Role::where('name', 'system_admin')->firstOrFail();
+    $admin = User::factory()->create(['name' => 'Người lập Test', 'role_id' => $adminRole->id, 'is_active' => true]);
+
+    $unitA = Unit::create(['code' => 'DV01', 'name' => 'Kho Tham mưu - Thông tin', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
+    $unitB = Unit::create(['code' => 'DV02', 'name' => 'Kho Hậu cần', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
+
+    $keeperRole = Role::where('name', 'warehouse_keeper')->firstOrFail();
+    $keeperB = User::factory()->create(['role_id' => $keeperRole->id, 'unit_id' => $unitB->id, 'is_active' => true]);
+
+    $viewerRole = Role::where('name', 'viewer')->firstOrFail();
+    $viewer = User::factory()->create(['role_id' => $viewerRole->id, 'is_active' => true]);
+
+    $cat = ItemCategory::create(['name' => 'Văn phòng phẩm', 'slug' => 'van-phong-pham']);
+    $item = Item::create(['code' => 'HH001', 'name' => 'Giấy A4 Double A', 'item_category_id' => $cat->id, 'unit_of_measure' => 'Ram', 'min_stock' => 10]);
+
+    app(StockReceiptService::class)->create([
+        'unit_id' => $unitA->id,
+        'receipt_date' => '2026-12-17',
+        'reason' => ReceiptReason::SelfPurchase->value,
+        'source_doc_type' => ReceiptSourceType::Invoice->value,
+        'items' => [['item_id' => $item->id, 'qty' => 100, 'unit_price' => 85000, 'vat_rate' => 0]],
+    ], [], $admin);
+
+    $issue = app(StockIssueService::class)->create([
+        'unit_id' => $unitA->id,
+        'issue_date' => '2026-12-17',
+        'reason' => IssueReason::InternalUse->value,
+        'source_doc_no' => 'PXK-0001',
+        'items' => [['item_id' => $item->id, 'qty' => 20]],
+    ], $admin);
+
+    // Issues list renders Print button pointing to C31-HD route
+    $this->actingAs($admin)
+        ->get(route('issues.index'))
+        ->assertOk()
+        ->assertSee(route('issues.print', $issue));
+
+    // Printable C31-HD view includes exact form metadata, line items, and Vietnamese total in words
+    $this->actingAs($admin)
+        ->get(route('issues.print', $issue))
+        ->assertOk()
+        ->assertSee('Mẫu số: C31-HD')
+        ->assertSee('PHIẾU XUẤT KHO')
+        ->assertSee('HỌC VIỆN CHÍNH TRỊ')
+        ->assertSee($issue->code)
+        ->assertSee('Kho Tham mưu - Thông tin')
+        ->assertSee('Giấy A4 Double A')
+        ->assertSee('1,700,000')
+        ->assertSee('Một triệu bảy trăm nghìn đồng')
+        ->assertSee('Đóng dấu treo Học viện Chính trị');
+
+    // Unit-scoped user cannot print another unit's issue; viewer lacks issues.print permission
+    $this->actingAs($keeperB)->get(route('issues.print', $issue))->assertForbidden();
+    $this->actingAs($viewer)->get(route('issues.print', $issue))->assertForbidden();
+});

@@ -97,6 +97,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/preview-allocation', [StockIssueController::class, 'previewAllocation'])->middleware('permission:issues.create,issues.view')->name('preview-allocation');
         Route::get('/available-lots', [StockIssueController::class, 'availableLots'])->middleware('permission:issues.create,issues.view')->name('available-lots');
         Route::get('/{issue}', [StockIssueController::class, 'show'])->middleware('permission:issues.view')->name('show');
+        Route::get('/{issue}/print', [StockIssueController::class, 'print'])->middleware('permission:issues.print')->name('print');
         Route::post('/{issue}/cancel', [StockIssueController::class, 'cancel'])->middleware('permission:issues.cancel')->name('cancel');
     });
 

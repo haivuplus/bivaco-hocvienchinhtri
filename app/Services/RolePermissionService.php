@@ -6,12 +6,15 @@ use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class RolePermissionService
 {
     public function getMatrixData(): array
     {
         $roles = Role::query()
+            ->withCount('users')
             ->with('permissions:id,name')
             ->orderBy('id')
             ->get();
@@ -65,6 +68,68 @@ class RolePermissionService
                 $role->permissions()->sync($submitted);
             }
         });
+    }
+
+    public function createRole(array $data): Role
+    {
+        $label = trim((string) $data['label']);
+        $description = isset($data['description']) ? trim((string) $data['description']) : '';
+
+        return Role::query()->create([
+            'name' => $this->uniqueRoleCode($label),
+            'label' => $label,
+            'description' => $description !== '' ? $description : null,
+            'is_system' => false,
+        ]);
+    }
+
+    public function updateRole(Role $role, array $data): Role
+    {
+        $label = trim((string) $data['label']);
+        $description = isset($data['description']) ? trim((string) $data['description']) : '';
+
+        $role->update([
+            'label' => $label,
+            'description' => $description !== '' ? $description : null,
+        ]);
+
+        return $role->refresh();
+    }
+
+    public function deleteRole(Role $role): void
+    {
+        if ($role->is_system) {
+            throw ValidationException::withMessages([
+                'role' => __('Cannot delete a system role.'),
+            ]);
+        }
+
+        if ($role->users()->exists()) {
+            throw ValidationException::withMessages([
+                'role' => __('Cannot delete a role that is assigned to users.'),
+            ]);
+        }
+
+        $role->delete();
+    }
+
+    private function uniqueRoleCode(string $label): string
+    {
+        $base = Str::slug($label, '_');
+        if ($base === '') {
+            $base = 'role';
+        }
+        $base = Str::limit($base, 50, '');
+
+        $code = $base;
+        $counter = 2;
+
+        while (Role::query()->where('name', $code)->exists()) {
+            $code = "{$base}_{$counter}";
+            $counter++;
+        }
+
+        return $code;
     }
 
     /**

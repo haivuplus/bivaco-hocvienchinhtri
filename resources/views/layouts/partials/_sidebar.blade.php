@@ -78,7 +78,7 @@
         @if (has_permission('roles.view'))
             <a href="{{ route('roles.index') }}" class="wh-nav__link {{ request()->routeIs('roles.*') ? 'wh-nav__link--active' : '' }}">
                 <i class="material-icons-outlined wh-nav__icon" aria-hidden="true">admin_panel_settings</i>
-                <span>{{ __('Permissions') }}</span>
+                <span>{{ __('Roles & Permissions') }}</span>
             </a>
         @endif
     </nav>

@@ -1037,6 +1037,15 @@
         openModal($modal, this);
     });
 
+    $(document).on('click', '.js-edit-role', function () {
+        var $btn = $(this);
+        var $modal = $('#js-edit-role-modal');
+        $modal.find('form').attr('action', $btn.data('action'));
+        $modal.find('input[name="label"]').val($btn.data('label'));
+        $modal.find('input[name="description"]').val($btn.data('description') || '');
+        openModal($modal, this);
+    });
+
     $(document).on('submit', '.js-quick-category-form', function (e) {
         e.preventDefault();
         var $form = $(this);

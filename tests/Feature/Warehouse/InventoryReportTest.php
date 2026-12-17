@@ -12,12 +12,14 @@ use App\Models\Role;
 use App\Models\Unit;
 use App\Models\UnitGroup;
 use App\Models\User;
+use App\Services\DashboardService;
 use App\Services\InventoryReportService;
 use App\Services\StockIssueService;
 use App\Services\StockReceiptService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 uses(RefreshDatabase::class);
 
@@ -208,8 +210,13 @@ test('all four statutory report tabs render accurately, reconcile values, export
         ->and($tongHop['tong_hop']['grand_totals']['out_total'])->toBe(250000.0)
         ->and($tongHop['tong_hop']['grand_totals']['closing'])->toBe(1450000.0);
 
-    // 5. HTTP & Excel export checks for all 4 tabs
-    foreach (['bieu09', 'so_kho', 'the_kho', 'tong_hop'] as $tab) {
+    // 5. HTTP & real XLSX Excel export checks for all 4 tabs
+    foreach ([
+        'bieu09' => 'Bieu 09',
+        'so_kho' => 'So kho',
+        'the_kho' => 'The kho S12-DN',
+        'tong_hop' => 'Tong hop tri gia',
+    ] as $tab => $expectedSheetTitle) {
         $params = [
             'tab' => $tab,
             'period_type' => 'quarter',
@@ -220,8 +227,24 @@ test('all four statutory report tabs render accurately, reconcile values, export
         ];
 
         $this->actingAs($admin)->get(route('reports.index', $params))->assertOk();
+
         $exportRes = $this->actingAs($admin)->get(route('reports.export', $params))->assertOk();
-        expect($exportRes->headers->get('content-type'))->toContain('application/vnd.ms-excel');
+        expect($exportRes->headers->get('content-type'))
+            ->toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->and($exportRes->headers->get('content-disposition'))
+            ->toContain('.xlsx');
+
+        $binary = $exportRes->streamedContent();
+        expect(substr($binary, 0, 2))->toBe('PK');
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'xlsx_test_').'.xlsx';
+        file_put_contents($tmpFile, $binary);
+        try {
+            $loaded = IOFactory::load($tmpFile);
+            expect($loaded->getActiveSheet()->getTitle())->toBe($expectedSheetTitle);
+        } finally {
+            @unlink($tmpFile);
+        }
     }
 
     // 6. Unit-scoped keeper only sees their own unit even if requesting unitB
@@ -236,4 +259,68 @@ test('all four statutory report tabs render accurately, reconcile values, export
     expect($scopedRes['selected_unit']?->id)->toBe($unitA->id)
         ->and($scopedRes['bieu09']['rows'])->toHaveCount(1)
         ->and($scopedRes['bieu09']['rows']->first()['unit_id'])->toBe($unitA->id);
+});
+
+test('dashboard overview computes real monthly turnover, unit bars, and issue reason structure without fake data', function () {
+    $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+    $adminRole = Role::where('name', 'system_admin')->firstOrFail();
+    $admin = User::factory()->create(['role_id' => $adminRole->id, 'is_active' => true]);
+
+    $unit = Unit::create(['code' => 'DV01', 'name' => 'Kho TM - Thông tin', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
+    $cat = ItemCategory::create(['name' => 'VPP', 'slug' => 'vpp']);
+    $paper = Item::create(['code' => 'HH001', 'name' => 'Giấy A4 Double A', 'item_category_id' => $cat->id, 'unit_of_measure' => 'Ram', 'min_stock' => 5]);
+
+    $receiptService = app(StockReceiptService::class);
+    $issueService = app(StockIssueService::class);
+    $dashboardService = app(DashboardService::class);
+
+    $today = now()->toDateString();
+    $lastMonth = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+
+    $receiptService->create([
+        'unit_id' => $unit->id,
+        'receipt_date' => $lastMonth,
+        'reason' => ReceiptReason::SelfPurchase->value,
+        'source_doc_type' => ReceiptSourceType::Invoice->value,
+        'items' => [['item_id' => $paper->id, 'qty' => 10, 'unit_price' => 100000, 'vat_rate' => 0]],
+    ], [], $admin);
+
+    $receiptService->create([
+        'unit_id' => $unit->id,
+        'receipt_date' => $today,
+        'reason' => ReceiptReason::SuperiorAllocation->value,
+        'source_doc_type' => ReceiptSourceType::Invoice->value,
+        'items' => [['item_id' => $paper->id, 'qty' => 20, 'unit_price' => 100000, 'vat_rate' => 0]],
+    ], [], $admin);
+
+    $issueService->create([
+        'unit_id' => $unit->id,
+        'issue_date' => $today,
+        'reason' => IssueReason::InternalUse->value,
+        'items' => [['item_id' => $paper->id, 'qty' => 5]],
+    ], $admin);
+
+    $issueService->create([
+        'unit_id' => $unit->id,
+        'issue_date' => $today,
+        'reason' => IssueReason::Sale->value,
+        'items' => [['item_id' => $paper->id, 'qty' => 5]],
+    ], $admin);
+
+    $overview = $dashboardService->getOverview($admin);
+
+    expect($overview['monthly_chart']['labels'])->toHaveCount(3)
+        ->and($overview['monthly_chart']['receipts'][1])->toBe(1000000.0)
+        ->and($overview['monthly_chart']['receipts'][2])->toBe(2000000.0)
+        ->and($overview['monthly_chart']['issues'][2])->toBe(1000000.0)
+        ->and($overview['unit_bars']->first()['total_value'])->toBe(2000000.0)
+        ->and($overview['issue_reason_chart']['has_data'])->toBeTrue()
+        ->and($overview['issue_reason_chart']['items'][0]['percent'])->toBe(50)
+        ->and($overview['issue_reason_chart']['items'][2]['percent'])->toBe(50);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard.index'))
+        ->assertOk()
+        ->assertSee('js-dashboard-monthly-chart')
+        ->assertSee('js-dashboard-reason-chart');
 });

@@ -1352,9 +1352,187 @@
         $('.wh-btn.is-loading').removeClass('is-loading').prop('disabled', false);
     });
 
+    function formatCompactVnd(value) {
+        var num = Number(value || 0);
+        if (Math.abs(num) < 1) {
+            return '';
+        }
+        if (Math.abs(num) >= 1000000) {
+            var millions = Math.round(num / 100000) / 10;
+            return millions + 'tr';
+        }
+        if (Math.abs(num) >= 1000) {
+            return Math.round(num / 1000) + 'k';
+        }
+        return Math.round(num) + 'đ';
+    }
+
+    function initDashboardCharts() {
+        if (typeof window.Chart !== 'function') {
+            return;
+        }
+
+        $('.js-dashboard-monthly-chart').each(function () {
+            var canvas = this;
+            if (canvas._whChart) {
+                return;
+            }
+            var payload = $(canvas).data('chart');
+            if (!payload || !payload.labels) {
+                return;
+            }
+
+            var maxVal = Math.max(
+                1000000,
+                Math.max.apply(null, payload.receipts || [0]),
+                Math.max.apply(null, payload.issues || [0])
+            );
+
+            var barValueLabelsPlugin = {
+                id: 'whBarValueLabels',
+                afterDatasetsDraw: function (chart) {
+                    var ctx = chart.ctx;
+                    ctx.save();
+                    ctx.font = '600 11.5px Inter, system-ui, sans-serif';
+                    ctx.fillStyle = '#0f172a';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+
+                    chart.data.datasets.forEach(function (dataset, dsIdx) {
+                        var meta = chart.getDatasetMeta(dsIdx);
+                        if (!meta || meta.hidden) {
+                            return;
+                        }
+                        meta.data.forEach(function (bar, i) {
+                            var rawVal = Number(dataset.data[i] || 0);
+                            var label = formatCompactVnd(rawVal);
+                            if (label) {
+                                ctx.fillText(label, bar.x, bar.y - 4);
+                            }
+                        });
+                    });
+                    ctx.restore();
+                }
+            };
+
+            canvas._whChart = new window.Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: payload.labels,
+                    datasets: [
+                        {
+                            label: window.trans('Receipt'),
+                            data: payload.receipts || [],
+                            backgroundColor: '#1d5bd6',
+                            borderRadius: { topLeft: 6, topRight: 6 },
+                            borderSkipped: 'bottom',
+                            barPercentage: 0.72,
+                            categoryPercentage: 0.56
+                        },
+                        {
+                            label: window.trans('Issue'),
+                            data: payload.issues || [],
+                            backgroundColor: '#d97706',
+                            borderRadius: { topLeft: 6, topRight: 6 },
+                            borderSkipped: 'bottom',
+                            barPercentage: 0.72,
+                            categoryPercentage: 0.56
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: { top: 22 }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            align: 'start',
+                            labels: {
+                                boxWidth: 10,
+                                boxHeight: 10,
+                                padding: 14,
+                                font: { size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    var formatted = formatNumericString(String(Math.round(context.parsed.y || 0)), 0, false);
+                                    return context.dataset.label + ': ' + formatted + ' ₫';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { color: '#cbd5e1' },
+                            ticks: {
+                                color: '#334155',
+                                font: { size: 12 }
+                            }
+                        },
+                        y: {
+                            display: false,
+                            beginAtZero: true,
+                            suggestedMax: maxVal * 1.18
+                        }
+                    }
+                },
+                plugins: [barValueLabelsPlugin]
+            });
+        });
+
+        $('.js-dashboard-reason-chart').each(function () {
+            var canvas = this;
+            if (canvas._whChart) {
+                return;
+            }
+            var payload = $(canvas).data('chart');
+            if (!payload || !payload.amounts) {
+                return;
+            }
+
+            canvas._whChart = new window.Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: payload.labels || [],
+                    datasets: [{
+                        data: payload.amounts || [],
+                        backgroundColor: payload.colors || [],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '56%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    var val = Number(context.parsed || 0);
+                                    var pct = payload.percents ? payload.percents[context.dataIndex] : 0;
+                                    var formatted = formatNumericString(String(Math.round(val)), 0, false);
+                                    return context.label + ': ' + formatted + ' ₫ (' + pct + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    }
+
     $(function () {
         initCsrfAjax();
         initSelect2Ajax();
+        initDashboardCharts();
 
         $('.js-numeric-input').each(function () {
             formatNumericElement($(this), false, true);

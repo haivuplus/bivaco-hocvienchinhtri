@@ -20,4 +20,14 @@ enum UnitType: string
             self::Project => __('Project Board'),
         };
     }
+
+    /**
+     * Unit types selectable when creating or editing units in the UI.
+     *
+     * @return array<self>
+     */
+    public static function selectable(): array
+    {
+        return [self::Warehouse];
+    }
 }

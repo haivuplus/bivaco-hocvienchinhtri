@@ -25,7 +25,7 @@ class UnitController extends Controller
         $filters = $request->only(['search', 'type']);
         $units = $this->unitService->paginate($filters, $request->user());
         $nextCode = $this->codeGenerator->next('units', 'DV', 2);
-        $unitTypes = UnitType::cases();
+        $unitTypes = UnitType::selectable();
         $costingMethods = CostingMethod::unitDefaults();
 
         return view('warehouse.units.index', compact('units', 'filters', 'nextCode', 'unitTypes', 'costingMethods'));

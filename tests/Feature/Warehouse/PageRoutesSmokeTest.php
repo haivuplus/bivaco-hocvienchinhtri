@@ -91,6 +91,14 @@ test('all warehouse web and ajax routes render cleanly without lazy-loading or v
 
     // Master CRUD create checks
     $this->actingAs($admin)->post(route('units.store'), [
+        'code' => 'DV98',
+        'name' => 'Non Warehouse',
+        'type' => 'department',
+        'costing_method' => 'fifo',
+        'is_active' => 1,
+    ])->assertSessionHasErrors('type');
+
+    $this->actingAs($admin)->post(route('units.store'), [
         'code' => 'DV99',
         'name' => 'Test Warehouse',
         'type' => 'warehouse',

@@ -1007,7 +1007,11 @@
         $modal.find('form').attr('action', $btn.data('action'));
         $modal.find('input[name="code"]').val($btn.data('code'));
         $modal.find('input[name="name"]').val($btn.data('name'));
-        $modal.find('select[name="type"]').val($btn.data('type'));
+        var $typeSelect = $modal.find('select[name="type"]');
+        $typeSelect.val($btn.data('type'));
+        if (!$typeSelect.val()) {
+            $typeSelect.val('warehouse');
+        }
         $modal.find('input[name="manager_name"]').val($btn.data('manager'));
         $modal.find('select[name="costing_method"]').val($btn.data('costing'));
         $modal.find('input[name="is_active"]').prop('checked', Boolean(Number($btn.data('active'))));

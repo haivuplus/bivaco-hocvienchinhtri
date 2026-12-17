@@ -24,7 +24,7 @@
                         <label for="create_unit_type" class="wh-required">{{ __('Unit Type') }}</label>
                         <select id="create_unit_type" name="type" required>
                             @foreach ($unitTypes as $type)
-                                <option value="{{ $type->value }}" @selected(old('type') === $type->value)>{{ $type->label() }}</option>
+                                <option value="{{ $type->value }}" @selected(old('type', 'warehouse') === $type->value)>{{ $type->label() }}</option>
                             @endforeach
                         </select>
                     </div>

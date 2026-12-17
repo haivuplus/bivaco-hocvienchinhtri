@@ -20,7 +20,7 @@ class UpdateUnitRequest extends FormRequest
         return [
             'code' => ['required', 'string', 'max:30', Rule::unique('units', 'code')->ignore($unit?->id)],
             'name' => ['required', 'string', 'max:150'],
-            'type' => ['required', Rule::enum(UnitType::class)],
+            'type' => ['required', Rule::in([UnitType::Warehouse->value])],
             'manager_name' => ['nullable', 'string', 'max:120'],
             'costing_method' => ['required', Rule::in(['fifo', 'weighted_average'])],
             'is_active' => ['nullable', 'boolean'],

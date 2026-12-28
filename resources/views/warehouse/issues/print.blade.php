@@ -35,7 +35,7 @@
             <div class="wh-c30-header__left">
                 <div class="wh-c30-header__academy">HỌC VIỆN CHÍNH TRỊ</div>
                 <div class="wh-c30-header__dept">
-                    {{ $deptName ?: 'PHÒNG (BAN)....' }}<sup>1</sup>
+                    {{ $deptName ?: 'PHÒNG (BAN)....' }}
                 </div>
             </div>
 
@@ -68,9 +68,9 @@
         <section class="wh-c30-meta">
             <div class="wh-c30-meta__row">
                 <span>Họ tên người nhận hàng:</span>
-                <span class="wh-c30-fill wh-c30-fill--md"></span>
+                <span class="wh-c30-fill wh-c30-fill--md">{{ $issue->receiver_name }}</span>
                 <span>Địa chỉ:</span>
-                <span class="wh-c30-fill wh-c30-fill--grow">{{ $issue->destinationUnit?->name ?? '' }}</span>
+                <span class="wh-c30-fill wh-c30-fill--grow">{{ $issue->receiver_address ?: ($issue->destinationUnit?->name ?? '') }}</span>
             </div>
 
             <div class="wh-c30-meta__row">
@@ -187,28 +187,32 @@
             <div class="wh-c30-signs__col">
                 <div class="wh-c30-signs__role">PHỤ TRÁCH<br>BỘ PHẬN</div>
                 <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
-            </div>
-            <div class="wh-c30-signs__col">
-                <div class="wh-c30-signs__role">NGƯỜI NHẬN<br>HÀNG</div>
-                <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
-            </div>
-            <div class="wh-c30-signs__col">
-                <div class="wh-c30-signs__role">THỦ KHO</div>
-                <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
                 @if ($issue->unit?->manager_name)
                     <div class="wh-c30-signs__name">{{ $issue->unit->manager_name }}</div>
                 @endif
             </div>
             <div class="wh-c30-signs__col">
+                <div class="wh-c30-signs__role">NGƯỜI NHẬN<br>HÀNG</div>
+                <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
+                @if ($issue->receiver_name)
+                    <div class="wh-c30-signs__name">{{ $issue->receiver_name }}</div>
+                @endif
+            </div>
+            <div class="wh-c30-signs__col">
+                <div class="wh-c30-signs__role">THỦ KHO</div>
+                <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
+                @if ($issue->unit?->storekeeper_name)
+                    <div class="wh-c30-signs__name">{{ $issue->unit->storekeeper_name }}</div>
+                @endif
+            </div>
+            <div class="wh-c30-signs__col">
                 <div class="wh-c30-signs__role">TRƯỞNG PHÒNG (BAN)...</div>
                 <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
+                @if ($issue->unit?->department_head_name)
+                    <div class="wh-c30-signs__name">{{ $issue->unit->department_head_name }}</div>
+                @endif
             </div>
         </section>
-
-        <footer class="wh-c30-footnote">
-            <div class="wh-c30-footnote__line"></div>
-            <div><sup>1</sup> Đóng dấu treo Học viện Chính trị.</div>
-        </footer>
     </main>
 
     <script src="{{ asset('assets/lib/jquery/jquery.min.js') }}"></script>

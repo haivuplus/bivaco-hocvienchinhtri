@@ -212,6 +212,8 @@ class StockIssueService
                     ? ($data['destination_unit_id'] ?? null)
                     : null,
                 'source_doc_no' => $data['source_doc_no'] ?? null,
+                'receiver_name' => $data['receiver_name'] ?? null,
+                'receiver_address' => $data['receiver_address'] ?? null,
                 'costing_method' => $method,
                 'note' => $data['note'] ?? null,
                 'total_cogs_amount' => 0,

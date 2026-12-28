@@ -185,7 +185,15 @@ test('issue print route renders C31-HD form cleanly and enforces print permissio
     $adminRole = Role::where('name', 'system_admin')->firstOrFail();
     $admin = User::factory()->create(['name' => 'Người lập Test', 'role_id' => $adminRole->id, 'is_active' => true]);
 
-    $unitA = Unit::create(['code' => 'DV01', 'name' => 'Kho Tham mưu - Thông tin', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
+    $unitA = Unit::create([
+        'code' => 'DV01',
+        'name' => 'Kho Tham mưu - Thông tin',
+        'type' => UnitType::Warehouse,
+        'costing_method' => CostingMethod::Fifo,
+        'manager_name' => 'Trần Phụ Trách',
+        'storekeeper_name' => 'Lê Thủ Kho',
+        'department_head_name' => 'Phạm Trưởng Phòng',
+    ]);
     $unitB = Unit::create(['code' => 'DV02', 'name' => 'Kho Hậu cần', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
 
     $keeperRole = Role::where('name', 'warehouse_keeper')->firstOrFail();
@@ -210,6 +218,8 @@ test('issue print route renders C31-HD form cleanly and enforces print permissio
         'issue_date' => '2026-12-17',
         'reason' => IssueReason::InternalUse->value,
         'source_doc_no' => 'PXK-0001',
+        'receiver_name' => 'Trần Văn Nhận',
+        'receiver_address' => 'Phòng Đào tạo, Học viện Chính trị',
         'items' => [['item_id' => $item->id, 'qty' => 20]],
     ], $admin);
 
@@ -229,9 +239,14 @@ test('issue print route renders C31-HD form cleanly and enforces print permissio
         ->assertSee($issue->code)
         ->assertSee('Kho Tham mưu - Thông tin')
         ->assertSee('Giấy A4 Double A')
+        ->assertSee('Trần Văn Nhận')
+        ->assertSee('Phòng Đào tạo, Học viện Chính trị')
+        ->assertSee('Trần Phụ Trách')
+        ->assertSee('Lê Thủ Kho')
+        ->assertSee('Phạm Trưởng Phòng')
         ->assertSee('1,700,000')
         ->assertSee('Một triệu bảy trăm nghìn đồng')
-        ->assertSee('Đóng dấu treo Học viện Chính trị');
+        ->assertDontSee('Đóng dấu treo Học viện Chính trị');
 
     // Unit-scoped user cannot print another unit's issue; viewer lacks issues.print permission
     $this->actingAs($keeperB)->get(route('issues.print', $issue))->assertForbidden();

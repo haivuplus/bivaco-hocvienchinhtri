@@ -22,6 +22,8 @@ class StoreUnitRequest extends FormRequest
             'unit_group_id' => ['nullable', 'integer', 'exists:unit_groups,id'],
             'department_id' => ['nullable', 'integer', 'exists:departments,id'],
             'manager_name' => ['nullable', 'string', 'max:120'],
+            'storekeeper_name' => ['nullable', 'string', 'max:120'],
+            'department_head_name' => ['nullable', 'string', 'max:120'],
             'costing_method' => ['required', Rule::in(['fifo', 'weighted_average'])],
             'is_active' => ['nullable', 'boolean'],
         ];

@@ -44,6 +44,8 @@
             <div><small class="wh-muted">{{ __('Reason') }}</small><div>{{ $issue->reason?->label() }}</div></div>
             <div><small class="wh-muted">{{ __('Receiving Unit') }}</small><div>{{ $issue->destinationUnit?->name ?? '—' }}</div></div>
             <div><small class="wh-muted">{{ __('Physical Document No.') }}</small><div>{{ $issue->source_doc_no ?: '—' }}</div></div>
+            <div><small class="wh-muted">{{ __('Receiver') }}</small><div>{{ $issue->receiver_name ?: '—' }}</div></div>
+            <div><small class="wh-muted">{{ __('Address') }}</small><div>{{ $issue->receiver_address ?: '—' }}</div></div>
             <div><small class="wh-muted">{{ __('Created By') }}</small><div>{{ $issue->creator?->name }} • {{ $issue->created_at?->format('d/m/Y H:i') }}</div></div>
         </div>
 

@@ -79,6 +79,14 @@
                         <input id="create_unit_manager" type="text" name="manager_name" value="{{ old('manager_name') }}" placeholder="{{ __('Full name') }}">
                     </div>
                     <div class="wh-field">
+                        <label for="create_unit_storekeeper">{{ __('Storekeeper') }}</label>
+                        <input id="create_unit_storekeeper" type="text" name="storekeeper_name" maxlength="120" value="{{ old('storekeeper_name') }}" placeholder="{{ __('Full name') }}">
+                    </div>
+                    <div class="wh-field">
+                        <label for="create_unit_department_head">{{ __('Department Head') }}</label>
+                        <input id="create_unit_department_head" type="text" name="department_head_name" maxlength="120" value="{{ old('department_head_name') }}" placeholder="{{ __('Full name') }}">
+                    </div>
+                    <div class="wh-field">
                         <label for="create_unit_costing" class="wh-required">{{ __('Costing Method') }}</label>
                         <select id="create_unit_costing" name="costing_method" required>
                             @foreach ($costingMethods as $method)
@@ -160,6 +168,8 @@
                         <th>{{ __('Department') }}</th>
                         <th>{{ __('Costing Method') }}</th>
                         <th>{{ __('Manager') }}</th>
+                        <th>{{ __('Storekeeper') }}</th>
+                        <th>{{ __('Department Head') }}</th>
                         <th class="wh-table__num">{{ __('Vouchers') }}</th>
                         <th class="wh-table__num">{{ __('Stock (Qty)') }}</th>
                         <th>{{ __('Status') }}</th>
@@ -176,6 +186,8 @@
                             <td>{{ $unit->department?->name ?? '—' }}</td>
                             <td><span class="wh-tag wh-tag--blue">{{ $unit->costing_method?->label() }}</span></td>
                             <td>{{ $unit->manager_name ?: '—' }}</td>
+                            <td>{{ $unit->storekeeper_name ?: '—' }}</td>
+                            <td>{{ $unit->department_head_name ?: '—' }}</td>
                             <td class="wh-table__num">{{ $unit->receipts_count + $unit->issues_count }}</td>
                             <td class="wh-table__num">{{ format_qty($unit->total_stock_qty ?? 0) }}</td>
                             <td>
@@ -199,6 +211,8 @@
                                                 data-department="{{ $unit->department_id }}"
                                                 data-department-name="{{ $unit->department?->name }}"
                                                 data-manager="{{ $unit->manager_name }}"
+                                                data-storekeeper="{{ $unit->storekeeper_name }}"
+                                                data-department-head="{{ $unit->department_head_name }}"
                                                 data-costing="{{ $unit->costing_method?->value }}"
                                                 data-active="{{ $unit->is_active ? 1 : 0 }}">
                                             {{ __('Edit') }}
@@ -216,7 +230,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="wh-muted">{{ __('No units found.') }}</td>
+                            <td colspan="13" class="wh-muted">{{ __('No units found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -343,6 +357,8 @@
                         </select>
                     </div>
                     <div class="wh-field"><label for="edit_unit_manager">{{ __('Manager') }}</label><input id="edit_unit_manager" type="text" name="manager_name"></div>
+                    <div class="wh-field"><label for="edit_unit_storekeeper">{{ __('Storekeeper') }}</label><input id="edit_unit_storekeeper" type="text" name="storekeeper_name" maxlength="120"></div>
+                    <div class="wh-field"><label for="edit_unit_department_head">{{ __('Department Head') }}</label><input id="edit_unit_department_head" type="text" name="department_head_name" maxlength="120"></div>
                     <div class="wh-field">
                         <label for="edit_unit_costing" class="wh-required">{{ __('Costing Method') }}</label>
                         <select id="edit_unit_costing" name="costing_method" required>

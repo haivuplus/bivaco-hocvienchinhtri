@@ -96,6 +96,18 @@
         </div>
     </div>
 
+    <div class="wh-form-grid wh-form-grid--2">
+        <div class="wh-field">
+            <label for="receipt_deliverer_name">{{ __('Delivery Person') }}</label>
+            <input id="receipt_deliverer_name" type="text" name="deliverer_name" maxlength="255" value="{{ old('deliverer_name', $isEdit ? $receipt->deliverer_name : '') }}" placeholder="{{ __('Enter delivery person name...') }}">
+        </div>
+
+        <div class="wh-field">
+            <label for="receipt_deliverer_address">{{ __('Address') }}</label>
+            <input id="receipt_deliverer_address" type="text" name="deliverer_address" maxlength="500" value="{{ old('deliverer_address', $isEdit ? $receipt->deliverer_address : '') }}" placeholder="{{ __('Enter address...') }}">
+        </div>
+    </div>
+
     <div class="wh-line-items">
         <div class="wh-table-scroll">
             <table class="wh-table">

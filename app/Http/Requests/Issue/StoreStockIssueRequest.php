@@ -31,6 +31,8 @@ class StoreStockIssueRequest extends FormRequest
             'reason' => ['required', Rule::enum(IssueReason::class)],
             'destination_unit_id' => ['nullable', 'integer', 'exists:units,id'],
             'source_doc_no' => ['nullable', 'string', 'max:100'],
+            'receiver_name' => ['nullable', 'string', 'max:255'],
+            'receiver_address' => ['nullable', 'string', 'max:500'],
             'costing_method' => ['nullable', Rule::enum(CostingMethod::class)],
             'note' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],

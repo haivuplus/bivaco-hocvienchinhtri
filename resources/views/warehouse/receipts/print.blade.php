@@ -35,7 +35,7 @@
             <div class="wh-c30-header__left">
                 <div class="wh-c30-header__academy">HỌC VIỆN CHÍNH TRỊ</div>
                 <div class="wh-c30-header__dept">
-                    {{ $deptName ?: 'PHÒNG (BAN)....' }}<sup>1</sup>
+                    {{ $deptName ?: 'PHÒNG (BAN)....' }}
                 </div>
             </div>
 
@@ -68,9 +68,9 @@
         <section class="wh-c30-meta">
             <div class="wh-c30-meta__row">
                 <span>Họ tên người giao hàng:</span>
-                <span class="wh-c30-fill wh-c30-fill--md"></span>
+                <span class="wh-c30-fill wh-c30-fill--md">{{ $receipt->deliverer_name }}</span>
                 <span>Địa chỉ:</span>
-                <span class="wh-c30-fill wh-c30-fill--grow"></span>
+                <span class="wh-c30-fill wh-c30-fill--grow">{{ $receipt->deliverer_address }}</span>
             </div>
 
             <div class="wh-c30-meta__row">
@@ -201,28 +201,32 @@
             <div class="wh-c30-signs__col">
                 <div class="wh-c30-signs__role">NGƯỜI GIAO<br>HÀNG</div>
                 <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
+                @if ($receipt->deliverer_name)
+                    <div class="wh-c30-signs__name">{{ $receipt->deliverer_name }}</div>
+                @endif
             </div>
             <div class="wh-c30-signs__col">
                 <div class="wh-c30-signs__role">THỦ KHO</div>
+                <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
+                @if ($receipt->unit?->storekeeper_name)
+                    <div class="wh-c30-signs__name">{{ $receipt->unit->storekeeper_name }}</div>
+                @endif
+            </div>
+            <div class="wh-c30-signs__col">
+                <div class="wh-c30-signs__role">PHỤ TRÁCH<br>BỘ PHẬN</div>
                 <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
                 @if ($receipt->unit?->manager_name)
                     <div class="wh-c30-signs__name">{{ $receipt->unit->manager_name }}</div>
                 @endif
             </div>
             <div class="wh-c30-signs__col">
-                <div class="wh-c30-signs__role">PHỤ TRÁCH<br>BỘ PHẬN</div>
-                <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
-            </div>
-            <div class="wh-c30-signs__col">
                 <div class="wh-c30-signs__role">TRƯỞNG PHÒNG (BAN)</div>
                 <div class="wh-c30-signs__hint">(Ký, họ tên)</div>
+                @if ($receipt->unit?->department_head_name)
+                    <div class="wh-c30-signs__name">{{ $receipt->unit->department_head_name }}</div>
+                @endif
             </div>
         </section>
-
-        <footer class="wh-c30-footnote">
-            <div class="wh-c30-footnote__line"></div>
-            <div><sup>1</sup> Đóng dấu treo Học viện Chính trị.</div>
-        </footer>
     </main>
 
     <script src="{{ asset('assets/lib/jquery/jquery.min.js') }}"></script>

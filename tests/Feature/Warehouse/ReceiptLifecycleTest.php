@@ -167,7 +167,15 @@ test('receipt print route renders C30-HD form cleanly and enforces print permiss
     $adminRole = Role::where('name', 'system_admin')->firstOrFail();
     $admin = User::factory()->create(['name' => 'Người lập Test', 'role_id' => $adminRole->id, 'is_active' => true]);
 
-    $unitA = Unit::create(['code' => 'DV01', 'name' => 'Kho Tham mưu - Thông tin', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
+    $unitA = Unit::create([
+        'code' => 'DV01',
+        'name' => 'Kho Tham mưu - Thông tin',
+        'type' => UnitType::Warehouse,
+        'costing_method' => CostingMethod::Fifo,
+        'manager_name' => 'Trần Phụ Trách',
+        'storekeeper_name' => 'Lê Thủ Kho',
+        'department_head_name' => 'Phạm Trưởng Phòng',
+    ]);
     $unitB = Unit::create(['code' => 'DV02', 'name' => 'Kho Hậu cần', 'type' => UnitType::Warehouse, 'costing_method' => CostingMethod::Fifo]);
 
     $keeperRole = Role::where('name', 'warehouse_keeper')->firstOrFail();
@@ -185,6 +193,8 @@ test('receipt print route renders C30-HD form cleanly and enforces print permiss
         'reason' => ReceiptReason::SelfPurchase->value,
         'source_doc_type' => ReceiptSourceType::Invoice->value,
         'source_doc_no' => 'HD-0001',
+        'deliverer_name' => 'Nguyễn Văn Giao',
+        'deliverer_address' => 'Số 123 Đường ABC, Hà Nội',
         'items' => [['item_id' => $item->id, 'qty' => 100, 'unit_price' => 85000, 'vat_rate' => 8]],
     ], [], $admin);
 
@@ -204,9 +214,14 @@ test('receipt print route renders C30-HD form cleanly and enforces print permiss
         ->assertSee($receipt->code)
         ->assertSee('Kho Tham mưu - Thông tin')
         ->assertSee('Giấy A4 Double A')
+        ->assertSee('Nguyễn Văn Giao')
+        ->assertSee('Số 123 Đường ABC, Hà Nội')
+        ->assertSee('Trần Phụ Trách')
+        ->assertSee('Lê Thủ Kho')
+        ->assertSee('Phạm Trưởng Phòng')
         ->assertSee('9,180,000')
         ->assertSee('Chín triệu một trăm tám mươi nghìn đồng')
-        ->assertSee('Đóng dấu treo Học viện Chính trị');
+        ->assertDontSee('Đóng dấu treo Học viện Chính trị');
 
     expect(money_in_words_vi(0))->toBe('Không đồng')
         ->and(money_in_words_vi(105000))->toBe('Một trăm linh năm nghìn đồng')

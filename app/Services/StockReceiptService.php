@@ -238,6 +238,8 @@ class StockReceiptService
                 'source_doc_type' => $data['source_doc_type'],
                 'source_doc_no' => $data['source_doc_no'] ?? null,
                 'source_issue_id' => $sourceIssueId,
+                'deliverer_name' => $data['deliverer_name'] ?? null,
+                'deliverer_address' => $data['deliverer_address'] ?? null,
                 'note' => $data['note'] ?? null,
                 'subtotal_amount' => 0,
                 'vat_amount' => 0,
@@ -331,6 +333,8 @@ class StockReceiptService
                 'source_doc_type' => $data['source_doc_type'],
                 'source_doc_no' => $data['source_doc_no'] ?? null,
                 'source_issue_id' => $sourceIssueId,
+                'deliverer_name' => $data['deliverer_name'] ?? null,
+                'deliverer_address' => $data['deliverer_address'] ?? null,
                 'note' => $data['note'] ?? null,
                 'updated_by' => $actor->id,
             ]);
@@ -542,6 +546,8 @@ class StockReceiptService
             'reason' => $receipt->reason?->value,
             'source_doc_type' => $receipt->source_doc_type?->value,
             'source_doc_no' => $receipt->source_doc_no,
+            'deliverer_name' => $receipt->deliverer_name,
+            'deliverer_address' => $receipt->deliverer_address,
             'status' => $receipt->status?->value,
             'total_amount' => (float) $receipt->total_amount,
             'items' => $receipt->items->map(fn (StockReceiptItem $item) => [

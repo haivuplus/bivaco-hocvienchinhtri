@@ -19,6 +19,8 @@ class Unit extends Model
         'unit_group_id',
         'department_id',
         'manager_name',
+        'storekeeper_name',
+        'department_head_name',
         'costing_method',
         'is_active',
     ];

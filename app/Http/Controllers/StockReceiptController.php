@@ -107,7 +107,7 @@ class StockReceiptController extends Controller
         }
 
         $receipt->load([
-            'unit:id,code,name,unit_group_id,department_id,manager_name,costing_method',
+            'unit:id,code,name,unit_group_id,department_id,manager_name,storekeeper_name,department_head_name,costing_method',
             'unit.group:id,name',
             'unit.department:id,name',
             'sourceIssue:id,code,issue_date,unit_id',

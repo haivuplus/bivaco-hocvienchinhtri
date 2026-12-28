@@ -20,6 +20,8 @@ class StockIssue extends Model
         'reason',
         'destination_unit_id',
         'source_doc_no',
+        'receiver_name',
+        'receiver_address',
         'costing_method',
         'note',
         'total_cogs_amount',

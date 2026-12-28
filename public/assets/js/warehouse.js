@@ -1015,6 +1015,8 @@
         setSelect2Option($modal.find('select[name="unit_group_id"]'), $btn.data('group'), $btn.data('group-name'));
         setSelect2Option($modal.find('select[name="department_id"]'), $btn.data('department'), $btn.data('department-name'));
         $modal.find('input[name="manager_name"]').val($btn.data('manager'));
+        $modal.find('input[name="storekeeper_name"]').val($btn.data('storekeeper'));
+        $modal.find('input[name="department_head_name"]').val($btn.data('department-head'));
         $modal.find('select[name="costing_method"]').val($btn.data('costing'));
         $modal.find('input[name="is_active"]').prop('checked', Boolean(Number($btn.data('active'))));
         openModal($modal, this);

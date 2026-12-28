@@ -60,6 +60,8 @@
             <div><small class="wh-muted">{{ __('Created By') }}</small><div>{{ $receipt->creator?->name }} • {{ $receipt->created_at?->format('d/m/Y H:i') }}</div></div>
             <div><small class="wh-muted">{{ __('Receipt Reason') }}</small><div>{{ $receipt->reason?->label() }}</div></div>
             <div><small class="wh-muted">{{ __('Source Document') }}</small><div>{{ $receipt->source_doc_type?->label() }} {{ $receipt->source_doc_no ? '— ' . $receipt->source_doc_no : '' }}</div></div>
+            <div><small class="wh-muted">{{ __('Delivery Person') }}</small><div>{{ $receipt->deliverer_name ?: '—' }}</div></div>
+            <div><small class="wh-muted">{{ __('Address') }}</small><div>{{ $receipt->deliverer_address ?: '—' }}</div></div>
             @if ($receipt->sourceIssue)
                 <div>
                     <small class="wh-muted">{{ __('Linked Transfer Issue') }}</small>

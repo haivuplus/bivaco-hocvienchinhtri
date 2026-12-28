@@ -869,5 +869,12 @@
     "period_noun": "kỳ",
     "quarter_noun": "quý",
     "year :year": "năm :year",
-    "year_noun": "năm"
+    "year_noun": "năm",
+    "Delivery Person": "Người giao hàng",
+    "Receiver": "Người nhận hàng",
+    "Enter delivery person name...": "Nhập họ tên người giao hàng...",
+    "Enter receiver name...": "Nhập họ tên người nhận hàng...",
+    "Enter address...": "Nhập địa chỉ...",
+    "Storekeeper": "Thủ kho",
+    "Department Head": "Trưởng phòng"
 }

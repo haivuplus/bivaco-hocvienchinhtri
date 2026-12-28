@@ -19,7 +19,9 @@ class UnitService
                 $query->where(function ($sub) use ($search) {
                     $sub->where('code', 'like', "%{$search}%")
                         ->orWhere('name', 'like', "%{$search}%")
-                        ->orWhere('manager_name', 'like', "%{$search}%");
+                        ->orWhere('manager_name', 'like', "%{$search}%")
+                        ->orWhere('storekeeper_name', 'like', "%{$search}%")
+                        ->orWhere('department_head_name', 'like', "%{$search}%");
                 });
             })
             ->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('type', $type))

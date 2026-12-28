@@ -21,6 +21,8 @@ class StockReceipt extends Model
         'source_doc_type',
         'source_doc_no',
         'source_issue_id',
+        'deliverer_name',
+        'deliverer_address',
         'note',
         'subtotal_amount',
         'vat_amount',

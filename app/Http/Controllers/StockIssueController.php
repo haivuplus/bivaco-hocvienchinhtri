@@ -92,7 +92,7 @@ class StockIssueController extends Controller
         }
 
         $issue->load([
-            'unit:id,code,name,unit_group_id,department_id,manager_name,costing_method',
+            'unit:id,code,name,unit_group_id,department_id,manager_name,storekeeper_name,department_head_name,costing_method',
             'unit.group:id,name',
             'unit.department:id,name',
             'destinationUnit:id,name',

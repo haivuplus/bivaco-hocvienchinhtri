@@ -32,6 +32,8 @@ class StoreStockReceiptRequest extends FormRequest
             'source_doc_type' => ['required', Rule::enum(ReceiptSourceType::class)],
             'source_doc_no' => ['nullable', 'string', 'max:100'],
             'source_issue_id' => ['nullable', 'integer', 'exists:stock_issues,id'],
+            'deliverer_name' => ['nullable', 'string', 'max:255'],
+            'deliverer_address' => ['nullable', 'string', 'max:500'],
             'note' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.item_id' => ['required', 'integer', 'exists:items,id'],

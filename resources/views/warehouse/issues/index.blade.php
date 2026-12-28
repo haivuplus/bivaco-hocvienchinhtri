@@ -87,6 +87,18 @@
                     </div>
                 </div>
 
+                <div class="wh-form-grid wh-form-grid--2">
+                    <div class="wh-field">
+                        <label for="issue_receiver_name">{{ __('Receiver') }}</label>
+                        <input id="issue_receiver_name" type="text" name="receiver_name" maxlength="255" value="{{ old('receiver_name') }}" placeholder="{{ __('Enter receiver name...') }}">
+                    </div>
+
+                    <div class="wh-field">
+                        <label for="issue_receiver_address">{{ __('Address') }}</label>
+                        <input id="issue_receiver_address" type="text" name="receiver_address" maxlength="500" value="{{ old('receiver_address') }}" placeholder="{{ __('Enter address...') }}">
+                    </div>
+                </div>
+
                 <div class="wh-line-items">
                     <div class="wh-table-scroll">
                         <table class="wh-table">
